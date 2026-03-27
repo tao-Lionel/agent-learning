@@ -1,0 +1,12 @@
+{
+	"name": "agent-learning",
+	"description": "Agent 开发学习项目",
+	"version": "1.0.0",
+	"dependencies": {
+		"@langchain/core": "^1.1.36",
+		"@langchain/openai": "^1.3.1",
+		"chalk": "^5.6.2",
+		"dotenv": "^17.3.1",
+		"zod": "^4.3.6"
+	}
+}

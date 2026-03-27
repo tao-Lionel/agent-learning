@@ -1,0 +1,3516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Agent SDK 交互式课程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   CSS VARIABLES & DESIGN SYSTEM
+   ============================================ */
+:root {
+  --color-bg: #FAF7F2;
+  --color-bg-warm: #F5F0E8;
+  --color-bg-code: #1E1E2E;
+  --color-text: #2C2A28;
+  --color-text-secondary: #6B6560;
+  --color-accent: #D94F30;
+  --color-actor-1: #D94F30;
+  --color-actor-2: #2A7B9B;
+  --color-actor-3: #7B6DAA;
+  --color-actor-4: #D4A843;
+  --color-actor-5: #2D8B55;
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-code: 'JetBrains Mono', monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-sm: 0 1px 3px rgba(44,42,40,0.06);
+  --shadow-md: 0 4px 12px rgba(44,42,40,0.08);
+  --shadow-lg: 0 8px 30px rgba(44,42,40,0.12);
+  --shadow-xl: 0 16px 50px rgba(44,42,40,0.16);
+  /* Catppuccin Mocha syntax colors */
+  --syn-keyword: #CBA6F7;
+  --syn-string: #A6E3A1;
+  --syn-function: #89B4FA;
+  --syn-comment: #6C7086;
+  --syn-number: #FAB387;
+  --syn-type: #F9E2AF;
+  --syn-operator: #89DCEB;
+  --syn-property: #F5C2E7;
+  --syn-punctuation: #BAC2DE;
+  --syn-text: #CDD6F4;
+  --syn-param: #EBA0AC;
+}
+
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* ============================================
+   TYPOGRAPHY
+   ============================================ */
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); }
+h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
+h3 { font-size: clamp(1.3rem, 3vw, 1.8rem); }
+h4 { font-size: clamp(1.1rem, 2.5vw, 1.4rem); }
+
+p {
+  font-size: clamp(1rem, 1.8vw, 1.15rem);
+  max-width: 68ch;
+}
+
+code, pre {
+  font-family: var(--font-code);
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+.top-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: rgba(250, 247, 242, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(44, 42, 40, 0.08);
+  transition: transform 0.3s ease;
+}
+
+.nav-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.nav-logo {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-logo-icon {
+  width: 28px;
+  height: 28px;
+  background: var(--color-accent);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.nav-dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.nav-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(44, 42, 40, 0.15);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+  padding: 0;
+  position: relative;
+}
+
+.nav-dot:hover {
+  transform: scale(1.3);
+  background: rgba(44, 42, 40, 0.3);
+}
+
+.nav-dot.active {
+  background: var(--color-accent);
+  transform: scale(1.3);
+}
+
+.nav-dot-label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-text);
+  color: white;
+  font-size: 0.7rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  font-family: var(--font-body);
+}
+
+.nav-dot:hover .nav-dot-label {
+  opacity: 1;
+}
+
+.progress-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-actor-2));
+  transition: width 0.15s ease;
+  width: 0%;
+}
+
+.nav-module-title {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================
+   SECTIONS / MODULES
+   ============================================ */
+.module-section {
+  min-height: 100vh;
+  min-height: 100dvh;
+  scroll-snap-align: start;
+  padding: 100px 24px 60px;
+  position: relative;
+}
+
+.module-container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.module-header {
+  margin-bottom: 48px;
+}
+
+.module-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-code);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  margin-bottom: 12px;
+  letter-spacing: 0.05em;
+}
+
+.module-number-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: white;
+}
+
+.module-subtitle {
+  color: var(--color-text-secondary);
+  margin-top: 12px;
+  font-size: 1.1rem;
+}
+
+/* ============================================
+   HERO SECTION
+   ============================================ */
+.hero-section {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 100px 24px 60px;
+  scroll-snap-align: start;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(ellipse at 30% 20%, rgba(217, 79, 48, 0.06) 0%, transparent 50%),
+              radial-gradient(ellipse at 70% 80%, rgba(42, 123, 155, 0.05) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(217, 79, 48, 0.08);
+  border: 1px solid rgba(217, 79, 48, 0.15);
+  border-radius: 100px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.hero-title {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.hero-title .accent {
+  color: var(--color-accent);
+  position: relative;
+}
+
+.hero-title .accent::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: rgba(217, 79, 48, 0.2);
+  border-radius: 3px;
+}
+
+.hero-description {
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  color: var(--color-text-secondary);
+  max-width: 600px;
+  margin: 0 auto 40px;
+  position: relative;
+}
+
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 32px;
+  background: var(--color-accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius-xl);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+
+.hero-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(217, 79, 48, 0.3);
+}
+
+.hero-cta svg {
+  transition: transform 0.2s ease;
+}
+
+.hero-cta:hover svg {
+  transform: translateX(3px);
+}
+
+.hero-modules-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  max-width: 700px;
+  margin: 48px auto 0;
+  position: relative;
+}
+
+.hero-module-chip {
+  padding: 12px 16px;
+  background: white;
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(44, 42, 40, 0.06);
+  text-align: left;
+}
+
+.hero-module-chip-number {
+  font-family: var(--font-code);
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* ============================================
+   CONTENT CARDS
+   ============================================ */
+.content-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(44, 42, 40, 0.06);
+}
+
+.content-card h3 {
+  margin-bottom: 16px;
+}
+
+.content-card p {
+  color: var(--color-text-secondary);
+  margin-bottom: 16px;
+}
+
+.content-card p:last-child {
+  margin-bottom: 0;
+}
+
+/* ============================================
+   ANALOGY BOX (Aha! Insight)
+   ============================================ */
+.callout-box {
+  background: linear-gradient(135deg, rgba(217, 79, 48, 0.06), rgba(212, 168, 67, 0.06));
+  border-left: 4px solid var(--color-accent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 24px 28px;
+  margin: 28px 0;
+  position: relative;
+}
+
+.callout-box::before {
+  content: 'Aha!';
+  position: absolute;
+  top: -12px;
+  left: 16px;
+  background: var(--color-accent);
+  color: white;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 2px 12px;
+  border-radius: 100px;
+  letter-spacing: 0.05em;
+}
+
+.callout-box p {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+/* ============================================
+   CODE ↔ ENGLISH TRANSLATION BLOCKS
+   ============================================ */
+.code-english-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin: 28px 0;
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 768px) {
+  .code-english-block {
+    grid-template-columns: 1fr;
+  }
+}
+
+.code-side {
+  background: var(--color-bg-code);
+  padding: 24px;
+  overflow-x: auto;
+  position: relative;
+}
+
+.code-side::before {
+  content: 'CODE';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-family: var(--font-code);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(205, 214, 244, 0.3);
+  letter-spacing: 0.1em;
+}
+
+.code-side pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--syn-text);
+  overflow-x: hidden;
+}
+
+.english-side {
+  background: var(--color-bg-warm);
+  padding: 24px;
+  position: relative;
+}
+
+.english-side::before {
+  content: 'ENGLISH';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-family: var(--font-code);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(107, 101, 96, 0.3);
+  letter-spacing: 0.1em;
+}
+
+.english-line {
+  padding: 6px 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid rgba(44, 42, 40, 0.06);
+}
+
+.english-line:last-child {
+  border-bottom: none;
+}
+
+.english-line strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* Catppuccin syntax highlighting */
+.syn-kw { color: var(--syn-keyword); }
+.syn-str { color: var(--syn-string); }
+.syn-fn { color: var(--syn-function); }
+.syn-cm { color: var(--syn-comment); font-style: italic; }
+.syn-num { color: var(--syn-number); }
+.syn-type { color: var(--syn-type); }
+.syn-op { color: var(--syn-operator); }
+.syn-prop { color: var(--syn-property); }
+.syn-punc { color: var(--syn-punctuation); }
+.syn-param { color: var(--syn-param); }
+.syn-txt { color: var(--syn-text); }
+
+/* ============================================
+   PATTERN CARDS (3-column)
+   ============================================ */
+.pattern-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin: 28px 0;
+}
+
+.pattern-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(44, 42, 40, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.pattern-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.pattern-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin-bottom: 16px;
+  color: white;
+  font-weight: 800;
+}
+
+.pattern-card h4 {
+  margin-bottom: 8px;
+}
+
+.pattern-card p {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+/* ============================================
+   QUIZ BLOCKS
+   ============================================ */
+.quiz-block {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  margin: 36px 0;
+  box-shadow: var(--shadow-sm);
+  border: 2px solid rgba(42, 123, 155, 0.15);
+  position: relative;
+}
+
+.quiz-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(42, 123, 155, 0.1);
+  color: var(--color-actor-2);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-bottom: 16px;
+  letter-spacing: 0.05em;
+}
+
+.quiz-question {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  line-height: 1.4;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--color-bg);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-align: left;
+  width: 100%;
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+.quiz-option:hover {
+  border-color: rgba(42, 123, 155, 0.3);
+  background: rgba(42, 123, 155, 0.04);
+}
+
+.quiz-option.selected {
+  border-color: var(--color-actor-2);
+  background: rgba(42, 123, 155, 0.06);
+}
+
+.quiz-option.correct {
+  border-color: var(--color-actor-5);
+  background: rgba(45, 139, 85, 0.08);
+}
+
+.quiz-option.incorrect {
+  border-color: var(--color-accent);
+  background: rgba(217, 79, 48, 0.06);
+}
+
+.quiz-option-marker {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(44, 42, 40, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--color-text-secondary);
+}
+
+.quiz-option.correct .quiz-option-marker {
+  background: var(--color-actor-5);
+  border-color: var(--color-actor-5);
+  color: white;
+}
+
+.quiz-option.incorrect .quiz-option-marker {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: white;
+}
+
+.quiz-check-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: var(--color-actor-2);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.quiz-check-btn:hover {
+  transform: translateY(-1px);
+}
+
+.quiz-check-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.quiz-feedback {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  display: none;
+}
+
+.quiz-feedback.show {
+  display: block;
+}
+
+.quiz-feedback.correct {
+  background: rgba(45, 139, 85, 0.08);
+  border: 1px solid rgba(45, 139, 85, 0.2);
+  color: var(--color-actor-5);
+}
+
+.quiz-feedback.incorrect {
+  background: rgba(217, 79, 48, 0.08);
+  border: 1px solid rgba(217, 79, 48, 0.2);
+  color: var(--color-accent);
+}
+
+/* ============================================
+   DRAG & DROP QUIZ
+   ============================================ */
+.drag-quiz-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 20px 0;
+}
+
+@media (max-width: 640px) {
+  .drag-quiz-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+.drag-items-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 20px;
+  background: var(--color-bg-warm);
+  border-radius: var(--radius-md);
+  min-height: 100px;
+  align-content: flex-start;
+}
+
+.drag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: white;
+  border: 2px solid rgba(44, 42, 40, 0.12);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.drag-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.drag-item.dragging {
+  opacity: 0.5;
+}
+
+.drag-item.placed {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.drag-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drag-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--color-bg);
+  border: 2px dashed rgba(44, 42, 40, 0.15);
+  border-radius: var(--radius-md);
+  min-height: 54px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.drag-target.drag-over {
+  border-color: var(--color-actor-2);
+  background: rgba(42, 123, 155, 0.04);
+}
+
+.drag-target.filled {
+  border-style: solid;
+  border-color: rgba(42, 123, 155, 0.3);
+  background: rgba(42, 123, 155, 0.04);
+}
+
+.drag-target.correct-match {
+  border-color: var(--color-actor-5);
+  background: rgba(45, 139, 85, 0.06);
+}
+
+.drag-target.wrong-match {
+  border-color: var(--color-accent);
+  background: rgba(217, 79, 48, 0.06);
+}
+
+.drag-target-label {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  flex: 1;
+}
+
+.drag-target-slot {
+  min-width: 100px;
+  min-height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+/* ============================================
+   GROUP CHAT ANIMATION
+   ============================================ */
+.group-chat {
+  max-width: 500px;
+  margin: 28px auto;
+  background: var(--color-bg-warm);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+  position: relative;
+}
+
+.group-chat-header {
+  text-align: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(44, 42, 40, 0.08);
+}
+
+.group-chat-title {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.group-chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 200px;
+}
+
+.chat-message {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.chat-message.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.chat-message.right {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: white;
+  flex-shrink: 0;
+  font-family: var(--font-code);
+}
+
+.chat-bubble {
+  max-width: 280px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  position: relative;
+}
+
+.chat-message:not(.right) .chat-bubble {
+  background: white;
+  color: var(--color-text);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-message.right .chat-bubble {
+  border-bottom-right-radius: 4px;
+  color: white;
+}
+
+.chat-sender {
+  font-family: var(--font-code);
+  font-size: 0.7rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+  opacity: 0.7;
+}
+
+.chat-play-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  margin-top: 16px;
+  background: white;
+  border: 2px solid rgba(44, 42, 40, 0.1);
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  color: var(--color-text);
+  transition: border-color 0.2s ease;
+}
+
+.chat-play-btn:hover {
+  border-color: var(--color-accent);
+}
+
+/* ============================================
+   DATA FLOW ANIMATION
+   ============================================ */
+.dataflow-container {
+  margin: 36px 0;
+  padding: 32px;
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(44, 42, 40, 0.06);
+  overflow: hidden;
+}
+
+.dataflow-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.dataflow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 100px;
+  opacity: 0.3;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.dataflow-step.active {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.dataflow-step.completed {
+  opacity: 0.7;
+}
+
+.dataflow-step-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  color: white;
+  font-weight: 800;
+  box-shadow: var(--shadow-md);
+}
+
+.dataflow-step-label {
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.dataflow-arrow {
+  font-size: 1.2rem;
+  color: rgba(44, 42, 40, 0.2);
+  flex-shrink: 0;
+  transition: color 0.3s ease;
+}
+
+.dataflow-arrow.active {
+  color: var(--color-accent);
+}
+
+.dataflow-description {
+  text-align: center;
+  padding: 16px 20px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dataflow-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.dataflow-btn {
+  padding: 8px 20px;
+  border: 2px solid rgba(44, 42, 40, 0.12);
+  background: white;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: var(--color-text);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.dataflow-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.dataflow-btn.primary {
+  background: var(--color-accent);
+  color: white;
+  border-color: var(--color-accent);
+}
+
+/* ============================================
+   FILE TREE
+   ============================================ */
+.file-tree {
+  background: var(--color-bg-code);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  color: var(--syn-text);
+  margin: 20px 0;
+  overflow-x: auto;
+}
+
+.file-tree-line {
+  padding: 3px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-tree-indent {
+  color: var(--syn-comment);
+}
+
+.file-tree-icon {
+  font-size: 0.9rem;
+}
+
+.file-tree-name {
+  color: var(--syn-text);
+}
+
+.file-tree-name.folder {
+  color: var(--syn-function);
+  font-weight: 600;
+}
+
+.file-tree-name.file {
+  color: var(--syn-text);
+}
+
+.file-tree-comment {
+  color: var(--syn-comment);
+  margin-left: 12px;
+  font-style: italic;
+}
+
+/* ============================================
+   COMPARISON CARDS
+   ============================================ */
+.comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 28px 0;
+}
+
+@media (max-width: 640px) {
+  .comparison-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.comparison-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  border: 2px solid transparent;
+}
+
+.comparison-card.v1 {
+  border-color: rgba(107, 101, 96, 0.15);
+}
+
+.comparison-card.v2 {
+  border-color: rgba(42, 123, 155, 0.2);
+}
+
+.comparison-label {
+  display: inline-block;
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 100px;
+  margin-bottom: 12px;
+  letter-spacing: 0.05em;
+}
+
+.comparison-card.v1 .comparison-label {
+  background: rgba(107, 101, 96, 0.1);
+  color: var(--color-text-secondary);
+}
+
+.comparison-card.v2 .comparison-label {
+  background: rgba(42, 123, 155, 0.1);
+  color: var(--color-actor-2);
+}
+
+.comparison-card h4 {
+  margin-bottom: 8px;
+}
+
+.comparison-card ul {
+  list-style: none;
+  padding: 0;
+}
+
+.comparison-card li {
+  padding: 6px 0;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.comparison-card li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 8px;
+  flex-shrink: 0;
+}
+
+.comparison-card.v1 li::before {
+  background: var(--color-text-secondary);
+}
+
+.comparison-card.v2 li::before {
+  background: var(--color-actor-2);
+}
+
+/* ============================================
+   ARCHITECTURE DIAGRAM
+   ============================================ */
+.arch-diagram {
+  margin: 28px 0;
+  padding: 32px;
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(44, 42, 40, 0.06);
+}
+
+.arch-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+.arch-layer {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.arch-node {
+  padding: 14px 24px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: white;
+  text-align: center;
+  min-width: 140px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+}
+
+.arch-connector {
+  display: flex;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  font-size: 1.2rem;
+  padding: 4px 0;
+}
+
+/* ============================================
+   TOOLTIP SYSTEM
+   ============================================ */
+.term-tooltip {
+  border-bottom: 1px dashed var(--color-accent);
+  cursor: help;
+  position: relative;
+  font-weight: 500;
+}
+
+.tooltip-popup {
+  position: fixed;
+  z-index: 10000;
+  background: var(--color-text);
+  color: white;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  max-width: 300px;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+.tooltip-popup.visible {
+  opacity: 1;
+}
+
+/* ============================================
+   SECTION DIVIDERS
+   ============================================ */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(44, 42, 40, 0.1), transparent);
+  margin: 40px 0;
+}
+
+/* ============================================
+   STEP TRACKER
+   ============================================ */
+.step-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 24px 0;
+}
+
+.step-item {
+  display: flex;
+  gap: 16px;
+  position: relative;
+}
+
+.step-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 32px;
+  flex-shrink: 0;
+}
+
+.step-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(44, 42, 40, 0.15);
+  z-index: 1;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.step-item.active .step-dot {
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px rgba(217, 79, 48, 0.15);
+}
+
+.step-connector {
+  width: 2px;
+  flex: 1;
+  background: rgba(44, 42, 40, 0.1);
+  min-height: 24px;
+}
+
+.step-content {
+  padding-bottom: 24px;
+  flex: 1;
+}
+
+.step-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.step-desc {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+/* ============================================
+   RESPONSIVE TWEAKS
+   ============================================ */
+@media (max-width: 768px) {
+  .module-section {
+    padding: 80px 16px 40px;
+  }
+
+  .content-card {
+    padding: 20px;
+  }
+
+  .code-side, .english-side {
+    padding: 16px;
+  }
+
+  .pattern-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-modules-preview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .nav-module-title {
+    display: none;
+  }
+
+  .dataflow-steps {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .dataflow-arrow {
+    transform: rotate(90deg);
+  }
+}
+
+/* ============================================
+   SCROLL ANIMATIONS
+   ============================================ */
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.fade-in-up.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Tab styling for tools comparison */
+.tabs-container {
+  margin: 20px 0;
+}
+
+.tabs-header {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid rgba(44, 42, 40, 0.08);
+  margin-bottom: 0;
+}
+
+.tab-btn {
+  padding: 10px 20px;
+  border: none;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.tab-btn:hover {
+  color: var(--color-text);
+}
+
+.tab-btn.active {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+.tab-content {
+  display: none;
+  padding: 20px 0;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+/* ============================================
+   INLINE CODE
+   ============================================ */
+.inline-code {
+  display: inline;
+  background: rgba(30, 30, 46, 0.08);
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-family: var(--font-code);
+  font-size: 0.85em;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+/* ============================================
+   MODULE BG VARIATIONS
+   ============================================ */
+.module-bg-1 { background: var(--color-bg); }
+.module-bg-2 { background: var(--color-bg-warm); }
+.module-bg-3 { background: var(--color-bg); }
+.module-bg-4 { background: var(--color-bg-warm); }
+.module-bg-5 { background: var(--color-bg); }
+.module-bg-6 { background: var(--color-bg-warm); }
+
+/* ============================================
+   ACCESSIBILITY
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Skip to content link */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 16px;
+  padding: 12px 24px;
+  background: var(--color-accent);
+  color: white;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  z-index: 9999;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+/* Selection colors */
+::selection {
+  background: rgba(217, 79, 48, 0.2);
+  color: var(--color-text);
+}
+
+</style>
+</head>
+<body>
+
+<!-- Skip Link -->
+<a href="#module-1" class="skip-link">跳到课程内容</a>
+
+<!-- ============================================
+     NAVIGATION
+     ============================================ -->
+<nav class="top-nav" role="navigation" aria-label="课程导航">
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">A</div>
+      Agent SDK 课程
+    </div>
+    <span class="nav-module-title" id="nav-current-module"></span>
+    <div class="nav-dots" role="tablist" aria-label="课程模块">
+      <button class="nav-dot" data-module="0" role="tab" aria-label="首页" aria-selected="true">
+        <span class="nav-dot-label">首页</span>
+      </button>
+      <button class="nav-dot" data-module="1" role="tab" aria-label="模块 1: 你的第一个 AI Agent">
+        <span class="nav-dot-label">模块 1</span>
+      </button>
+      <button class="nav-dot" data-module="2" role="tab" aria-label="模块 2: 核心组件">
+        <span class="nav-dot-label">模块 2</span>
+      </button>
+      <button class="nav-dot" data-module="3" role="tab" aria-label="模块 3: 数据流动">
+        <span class="nav-dot-label">模块 3</span>
+      </button>
+      <button class="nav-dot" data-module="4" role="tab" aria-label="模块 4: 工具系统">
+        <span class="nav-dot-label">模块 4</span>
+      </button>
+      <button class="nav-dot" data-module="5" role="tab" aria-label="模块 5: 安全围栏">
+        <span class="nav-dot-label">模块 5</span>
+      </button>
+      <button class="nav-dot" data-module="6" role="tab" aria-label="模块 6: 多 Agent 协作">
+        <span class="nav-dot-label">模块 6</span>
+      </button>
+    </div>
+  </div>
+  <div class="progress-bar" id="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+</nav>
+
+<!-- ============================================
+     HERO SECTION
+     ============================================ -->
+<section class="hero-section" id="hero" data-module-index="0" aria-label="课程首页">
+  <div class="hero-badge">
+    Claude Agent SDK
+  </div>
+  <h1 class="hero-title">
+    用 AI 构建 AI<br>
+    <span class="accent">Agent 开发实战课</span>
+  </h1>
+  <p class="hero-description">
+    为 Vibe Coder 设计的交互式课程。无需传统 CS 背景，从零掌握 Claude Agent SDK，学会构建能自主完成任务的 AI Agent。
+  </p>
+  <button class="hero-cta" onclick="document.getElementById('module-1').scrollIntoView({behavior:'smooth'})" aria-label="开始学习">
+    开始学习
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+  </button>
+  <div class="hero-modules-preview" aria-label="课程模块预览">
+    <div class="hero-module-chip">
+      <span class="hero-module-chip-number" style="color:var(--color-actor-1)">01</span>
+      你的第一个 AI Agent
+    </div>
+    <div class="hero-module-chip">
+      <span class="hero-module-chip-number" style="color:var(--color-actor-2)">02</span>
+      核心组件
+    </div>
+    <div class="hero-module-chip">
+      <span class="hero-module-chip-number" style="color:var(--color-actor-3)">03</span>
+      数据流动
+    </div>
+    <div class="hero-module-chip">
+      <span class="hero-module-chip-number" style="color:var(--color-actor-4)">04</span>
+      工具系统
+    </div>
+    <div class="hero-module-chip">
+      <span class="hero-module-chip-number" style="color:var(--color-actor-5)">05</span>
+      安全围栏
+    </div>
+    <div class="hero-module-chip">
+      <span class="hero-module-chip-number" style="color:var(--color-actor-2)">06</span>
+      多 Agent 协作
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     MODULE 1: 你的第一个 AI Agent
+     ============================================ -->
+<section class="module-section module-bg-1" id="module-1" data-module-index="1" data-module-title="你的第一个 AI Agent" aria-label="模块 1: 你的第一个 AI Agent">
+  <div class="module-container">
+    <div class="module-header fade-in-up">
+      <div class="module-number">
+        <div class="module-number-badge" style="background:var(--color-actor-1)">1</div>
+        MODULE 01
+      </div>
+      <h2>你的第一个 AI Agent</h2>
+      <p class="module-subtitle">Agent 不只是聊天机器人——它是能自主使用工具完成任务的 AI。</p>
+    </div>
+
+    <!-- What is an Agent -->
+    <div class="content-card fade-in-up">
+      <h3>什么是 Agent？</h3>
+      <p>
+        你可能已经用过 <span class="term-tooltip" data-tooltip="ChatGPT、Claude 等对话式 AI 产品，你问它答，但它不能主动执行操作">AI 聊天机器人</span>——你问它问题，它回答你。但 <span class="term-tooltip" data-tooltip="Agent（智能体）是一个能自主决策并使用工具完成复杂任务的 AI 程序">Agent</span> 完全不一样。
+      </p>
+      <p>
+        Agent 不仅能回答问题，还能<strong>自主决定</strong>需要做什么、使用哪些工具、按什么顺序执行。它就像一个能力很强的助手，你只需要描述目标，它会自己规划路径去完成。
+      </p>
+
+      <div class="callout-box">
+        <p><strong>Agent 就像一个刚入职的实习生</strong>——它非常聪明，学习能力超强，但需要你告诉它：可以用哪些工具、能访问哪些文件夹、哪些事情不能做。你给它的"权限"越明确，它工作得越好。</p>
+      </div>
+    </div>
+
+    <!-- Three Core Capabilities -->
+    <h3 class="fade-in-up" style="margin-bottom:20px;">Agent 的三个核心能力</h3>
+    <div class="pattern-cards fade-in-up">
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-1)">R</div>
+        <h4>推理 (Reasoning)</h4>
+        <p>理解你的需求，分析问题，制定解决方案。就像实习生会先想清楚怎么做，再动手。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-2)">T</div>
+        <h4>工具调用 (Tool Use)</h4>
+        <p>使用各种工具来完成任务——读写文件、执行命令、搜索网络。就像实习生用电脑、打电话、查资料。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-3)">A</div>
+        <h4>自主决策 (Autonomy)</h4>
+        <p>不需要你一步一步指导。它会根据当前情况自己决定下一步做什么，遇到问题还会自己调整方案。</p>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Code ↔ English: Hello World -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">Hello World 代码解读</h3>
+    <p class="fade-in-up" style="margin-bottom:20px;color:var(--color-text-secondary);">让我们看看创建一个 Agent 的最简代码，左边是代码，右边是大白话翻译：</p>
+
+    <div class="code-english-block fade-in-up">
+      <div class="code-side">
+        <pre><span class="syn-kw">import</span> <span class="syn-punc">{</span> <span class="syn-fn">query</span> <span class="syn-punc">}</span> <span class="syn-kw">from</span> <span class="syn-str">'@anthropic-ai/claude-agent-sdk'</span><span class="syn-punc">;</span>
+
+<span class="syn-kw">const</span> <span class="syn-txt">q</span> <span class="syn-op">=</span> <span class="syn-fn">query</span><span class="syn-punc">({</span>
+  <span class="syn-prop">prompt</span><span class="syn-punc">:</span> <span class="syn-str">'Hello, Claude! 请用一句话介绍你自己。'</span><span class="syn-punc">,</span>
+  <span class="syn-prop">options</span><span class="syn-punc">:</span> <span class="syn-punc">{</span>
+    <span class="syn-prop">maxTurns</span><span class="syn-punc">:</span> <span class="syn-num">100</span><span class="syn-punc">,</span>
+    <span class="syn-prop">model</span><span class="syn-punc">:</span> <span class="syn-str">"opus"</span><span class="syn-punc">,</span>
+    <span class="syn-prop">allowedTools</span><span class="syn-punc">:</span> <span class="syn-punc">[</span>
+      <span class="syn-str">"Bash"</span><span class="syn-punc">,</span> <span class="syn-str">"Read"</span><span class="syn-punc">,</span>
+      <span class="syn-str">"Write"</span><span class="syn-punc">,</span> <span class="syn-str">"WebSearch"</span>
+    <span class="syn-punc">]</span>
+  <span class="syn-punc">}</span>
+<span class="syn-punc">});</span>
+
+<span class="syn-kw">for await</span> <span class="syn-punc">(</span><span class="syn-kw">const</span> <span class="syn-txt">message</span> <span class="syn-kw">of</span> <span class="syn-txt">q</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+  <span class="syn-kw">if</span> <span class="syn-punc">(</span><span class="syn-txt">message</span><span class="syn-punc">.</span><span class="syn-prop">type</span> <span class="syn-op">===</span> <span class="syn-str">'assistant'</span>
+    <span class="syn-op">&amp;&amp;</span> <span class="syn-txt">message</span><span class="syn-punc">.</span><span class="syn-prop">message</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+    <span class="syn-kw">const</span> <span class="syn-txt">textContent</span> <span class="syn-op">=</span>
+      <span class="syn-txt">message</span><span class="syn-punc">.</span><span class="syn-prop">message</span><span class="syn-punc">.</span><span class="syn-prop">content</span><span class="syn-punc">.</span><span class="syn-fn">find</span><span class="syn-punc">(</span>
+        <span class="syn-punc">(</span><span class="syn-param">c</span><span class="syn-punc">:</span> <span class="syn-type">any</span><span class="syn-punc">)</span> <span class="syn-kw">=&gt;</span> <span class="syn-param">c</span><span class="syn-punc">.</span><span class="syn-prop">type</span> <span class="syn-op">===</span> <span class="syn-str">'text'</span>
+      <span class="syn-punc">);</span>
+    <span class="syn-kw">if</span> <span class="syn-punc">(</span><span class="syn-txt">textContent</span>
+      <span class="syn-op">&amp;&amp;</span> <span class="syn-str">'text'</span> <span class="syn-kw">in</span> <span class="syn-txt">textContent</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+      <span class="syn-txt">console</span><span class="syn-punc">.</span><span class="syn-fn">log</span><span class="syn-punc">(</span>
+        <span class="syn-str">'Claude says:'</span><span class="syn-punc">,</span>
+        <span class="syn-txt">textContent</span><span class="syn-punc">.</span><span class="syn-prop">text</span>
+      <span class="syn-punc">);</span>
+    <span class="syn-punc">}</span>
+  <span class="syn-punc">}</span>
+<span class="syn-punc">}</span></pre>
+      </div>
+      <div class="english-side">
+        <div class="english-line"><strong>第 1 行：</strong>从 Claude Agent SDK 这个"工具箱"里拿出 <span class="inline-code">query</span> 这个函数——它是启动 Agent 的"开关"</div>
+        <div class="english-line"><strong>第 3-12 行：</strong>创建一个 Agent 任务：<br>
+        - <strong>prompt</strong>：给 Agent 的指令，"嘿 Claude，介绍一下你自己"<br>
+        - <strong>maxTurns</strong>：最多允许 100 个来回（防止它无限循环）<br>
+        - <strong>model</strong>："opus" 是最强大脑，也有 "sonnet"（更快）和 "haiku"（最快最便宜）<br>
+        - <strong>allowedTools</strong>：Agent 可以用的工具——执行命令、读文件、写文件、搜索网络</div>
+        <div class="english-line"><strong>第 14 行：</strong><span class="inline-code">for await</span> 是一个"监听循环"——它会持续接收 Agent 发来的消息，就像听广播一样</div>
+        <div class="english-line"><strong>第 15-16 行：</strong>检查这条消息是不是 Agent（assistant）发来的，并且有内容</div>
+        <div class="english-line"><strong>第 17-20 行：</strong>在消息内容中找到文本类型的部分（Agent 的回复可能包含文本、工具调用等多种类型）</div>
+        <div class="english-line"><strong>第 21-24 行：</strong>如果找到了文本内容，就把它打印出来。就是这么简单！</div>
+      </div>
+    </div>
+
+    <div class="callout-box">
+      <p><strong>关键洞见：</strong><span class="inline-code">for await...of</span> 这个模式叫"<span class="term-tooltip" data-tooltip="异步迭代器（Async Iterator）让你可以逐个处理异步到达的数据，就像一个一个处理快递包裹">异步迭代</span>"。你可以把它想象成坐在传送带旁边——每当有一个包裹（消息）到达，你就打开看看。你不需要等所有包裹都到了再开始处理。</p>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Quiz 1 -->
+    <div class="quiz-block fade-in-up" id="quiz-1" role="region" aria-label="模块 1 测验">
+      <div class="quiz-badge">QUIZ / 测验</div>
+      <div class="quiz-question">场景题：你想让 AI 帮你整理下载文件夹里的文件（按类型分类、重命名），你应该给它哪些工具权限？</div>
+      <div class="quiz-options">
+        <button class="quiz-option" data-quiz="quiz-1" data-answer="a" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">A</span>
+          <span>只给 "Read"——让它看看有什么文件就好了</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-1" data-answer="b" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">B</span>
+          <span>"Read" + "Write" + "Bash"——需要读取文件列表、创建文件夹并移动文件</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-1" data-answer="c" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">C</span>
+          <span>"WebSearch" + "Write"——先搜索文件分类方法，再写入</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-1" data-answer="d" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">D</span>
+          <span>给所有工具权限——越多越好</span>
+        </button>
+      </div>
+      <button class="quiz-check-btn" onclick="checkQuiz('quiz-1', 'b')" disabled>检查答案</button>
+      <div class="quiz-feedback" id="quiz-1-feedback"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     MODULE 2: 认识演员们——SDK 的核心组件
+     ============================================ -->
+<section class="module-section module-bg-2" id="module-2" data-module-index="2" data-module-title="核心组件" aria-label="模块 2: SDK 的核心组件">
+  <div class="module-container">
+    <div class="module-header fade-in-up">
+      <div class="module-number">
+        <div class="module-number-badge" style="background:var(--color-actor-2)">2</div>
+        MODULE 02
+      </div>
+      <h2>认识演员们——<span class="term-tooltip" data-tooltip="SDK（Software Development Kit，软件开发工具包）是一组预写好的代码和工具，帮你更容易地构建某类软件">SDK</span> 的核心组件</h2>
+      <p class="module-subtitle">像认识一个电影剧组一样，认识 SDK 的每个"角色"。</p>
+    </div>
+
+    <!-- Cast of Characters -->
+    <div class="content-card fade-in-up">
+      <h3>剧组成员介绍</h3>
+      <p>Claude Agent SDK 有几个核心组件（"角色"），它们各司其职，一起完成任务：</p>
+
+      <div class="callout-box">
+        <p><strong>想象一个电影剧组：</strong><span class="inline-code">query()</span> 是<strong>导演</strong>（发号施令），<span class="inline-code">Session</span> 是<strong>舞台</strong>（保持场景连续），<span class="inline-code">Hook</span> 是<strong>安保人员</strong>（检查每个动作是否合规），<span class="inline-code">Tool</span> 是<strong>道具</strong>（Agent 用来完成工作的东西），<span class="inline-code">MCP Server</span> 是<strong>道具供应商</strong>（提供专业道具包）。</p>
+      </div>
+    </div>
+
+    <div class="pattern-cards fade-in-up">
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-1)">Q</div>
+        <h4>query()</h4>
+        <p>Agent 的"导演"。你调用它来发送任务指令、配置参数，它会启动整个 Agent 工作流。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-2)">S</div>
+        <h4>Session</h4>
+        <p>Agent 的"舞台"。保存对话的上下文——Agent 说了什么、做了什么，都记录在 Session 里。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-3)">H</div>
+        <h4>Hook</h4>
+        <p>Agent 的"安保"。在工具执行前后进行检查——可以放行、拦截或修改操作。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-4)">T</div>
+        <h4>Tool</h4>
+        <p>Agent 的"道具"。内置工具（Bash、Read、Write）或你自定义的工具，Agent 用它们完成具体操作。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-5)">M</div>
+        <h4><span class="term-tooltip" data-tooltip="MCP（Model Context Protocol，模型上下文协议）是一个标准化协议，让 AI 模型可以连接外部工具和数据源">MCP</span> Server</h4>
+        <p>Agent 的"专业道具供应商"。一个独立运行的服务，通过标准协议为 Agent 提供专业工具包。</p>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- File Tree -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">项目结构一览</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">一个典型的 Agent SDK 项目长这样：</p>
+    <div class="file-tree fade-in-up">
+      <div class="file-tree-line">
+        <span class="file-tree-icon">&#128193;</span>
+        <span class="file-tree-name folder">my-agent-project/</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  ├── </span>
+        <span class="file-tree-icon">&#128196;</span>
+        <span class="file-tree-name file">package.json</span>
+        <span class="file-tree-comment">// 项目配置和依赖</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  ├── </span>
+        <span class="file-tree-icon">&#128196;</span>
+        <span class="file-tree-name file">tsconfig.json</span>
+        <span class="file-tree-comment">// TypeScript 配置</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  ├── </span>
+        <span class="file-tree-icon">&#128193;</span>
+        <span class="file-tree-name folder">src/</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  │   ├── </span>
+        <span class="file-tree-icon">&#128196;</span>
+        <span class="file-tree-name file">index.ts</span>
+        <span class="file-tree-comment">// 入口文件，调用 query()</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  │   ├── </span>
+        <span class="file-tree-icon">&#128196;</span>
+        <span class="file-tree-name file">tools.ts</span>
+        <span class="file-tree-comment">// 自定义工具定义</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  │   ├── </span>
+        <span class="file-tree-icon">&#128196;</span>
+        <span class="file-tree-name file">hooks.ts</span>
+        <span class="file-tree-comment">// Hook 安全检查</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  │   └── </span>
+        <span class="file-tree-icon">&#128193;</span>
+        <span class="file-tree-name folder">prompts/</span>
+        <span class="file-tree-comment">// Agent 的指令模板</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  ├── </span>
+        <span class="file-tree-icon">&#128196;</span>
+        <span class="file-tree-name file">.env</span>
+        <span class="file-tree-comment">// API 密钥等敏感配置</span>
+      </div>
+      <div class="file-tree-line">
+        <span class="file-tree-indent">  └── </span>
+        <span class="file-tree-icon">&#128196;</span>
+        <span class="file-tree-name file">CLAUDE.md</span>
+        <span class="file-tree-comment">// Agent 的"工作手册"</span>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- V1 vs V2 Comparison -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">V1 vs V2 <span class="term-tooltip" data-tooltip="API（Application Programming Interface，应用程序编程接口）是两个软件之间通信的约定方式">API</span> 对比</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">SDK 有两个版本的 API，V2 更现代、更灵活：</p>
+
+    <div class="comparison-grid fade-in-up">
+      <div class="comparison-card v1">
+        <span class="comparison-label">V1 API</span>
+        <h4>Messages API（基础版）</h4>
+        <ul>
+          <li>手动管理对话轮次</li>
+          <li>需要自己处理工具调用循环</li>
+          <li>更底层，控制力更强</li>
+          <li>适合简单的一问一答场景</li>
+        </ul>
+      </div>
+      <div class="comparison-card v2">
+        <span class="comparison-label">V2 API / Agent SDK</span>
+        <h4>Agent SDK（高级版）</h4>
+        <ul>
+          <li>自动管理多轮对话</li>
+          <li>内置工具调用和结果处理</li>
+          <li>支持 Hook、Session、MCP</li>
+          <li>适合复杂的自主 Agent 场景</li>
+          <li>流式消息，实时反馈</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Group Chat: query & session -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">组件对话：看它们如何协作</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">让我们用 iMessage 风格看看 query 和 session 是怎么"聊天"的：</p>
+
+    <div class="group-chat fade-in-up" id="chat-1" role="region" aria-label="组件对话动画">
+      <div class="group-chat-header">
+        <div class="group-chat-title">Agent SDK 工作群</div>
+      </div>
+      <div class="group-chat-messages" id="chat-1-messages">
+        <div class="chat-message" data-delay="0">
+          <div class="chat-avatar" style="background:var(--color-actor-1)">U</div>
+          <div class="chat-bubble">
+            <div class="chat-sender" style="color:var(--color-actor-1)">User</div>
+            帮我整理一下桌面上的文件
+          </div>
+        </div>
+        <div class="chat-message right" data-delay="800">
+          <div class="chat-avatar" style="background:var(--color-actor-1)">Q</div>
+          <div class="chat-bubble" style="background:var(--color-actor-1)">
+            <div class="chat-sender" style="color:rgba(255,255,255,0.8)">query()</div>
+            收到！我来创建一个 Session，把用户的需求和工具配置都准备好
+          </div>
+        </div>
+        <div class="chat-message" data-delay="1600">
+          <div class="chat-avatar" style="background:var(--color-actor-2)">S</div>
+          <div class="chat-bubble">
+            <div class="chat-sender" style="color:var(--color-actor-2)">Session</div>
+            Session 已就绪！当前可用工具：Bash, Read, Write。上下文已初始化。
+          </div>
+        </div>
+        <div class="chat-message right" data-delay="2400">
+          <div class="chat-avatar" style="background:var(--color-actor-1)">Q</div>
+          <div class="chat-bubble" style="background:var(--color-actor-1)">
+            <div class="chat-sender" style="color:rgba(255,255,255,0.8)">query()</div>
+            好，发送到 Claude API...Claude 回复了：先用 Bash 列出桌面文件，再分类移动
+          </div>
+        </div>
+        <div class="chat-message" data-delay="3200">
+          <div class="chat-avatar" style="background:var(--color-actor-3)">H</div>
+          <div class="chat-bubble">
+            <div class="chat-sender" style="color:var(--color-actor-3)">Hook</div>
+            检查中...Bash 命令 "ls ~/Desktop" 安全合规，放行！
+          </div>
+        </div>
+        <div class="chat-message" data-delay="4000">
+          <div class="chat-avatar" style="background:var(--color-actor-4)">T</div>
+          <div class="chat-bubble">
+            <div class="chat-sender" style="color:var(--color-actor-4)">Tool (Bash)</div>
+            执行完毕！桌面有 23 个文件：15 个图片、5 个文档、3 个视频
+          </div>
+        </div>
+        <div class="chat-message" data-delay="4800">
+          <div class="chat-avatar" style="background:var(--color-actor-2)">S</div>
+          <div class="chat-bubble">
+            <div class="chat-sender" style="color:var(--color-actor-2)">Session</div>
+            已记录工具执行结果，上下文已更新。Claude 可以继续决策了！
+          </div>
+        </div>
+      </div>
+      <button class="chat-play-btn" onclick="playChat('chat-1')" aria-label="播放对话动画">
+        &#9654; 播放对话
+      </button>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Code ↔ English: Session -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">代码解读：Session 的工作方式</h3>
+    <div class="code-english-block fade-in-up">
+      <div class="code-side">
+        <pre><span class="syn-cm">// Session 自动管理对话上下文</span>
+<span class="syn-kw">const</span> <span class="syn-txt">q</span> <span class="syn-op">=</span> <span class="syn-fn">query</span><span class="syn-punc">({</span>
+  <span class="syn-prop">prompt</span><span class="syn-punc">:</span> <span class="syn-str">'分析这个项目的结构'</span><span class="syn-punc">,</span>
+  <span class="syn-prop">options</span><span class="syn-punc">:</span> <span class="syn-punc">{</span>
+    <span class="syn-prop">maxTurns</span><span class="syn-punc">:</span> <span class="syn-num">50</span><span class="syn-punc">,</span>
+    <span class="syn-prop">model</span><span class="syn-punc">:</span> <span class="syn-str">"sonnet"</span><span class="syn-punc">,</span>
+    <span class="syn-prop">allowedTools</span><span class="syn-punc">:</span> <span class="syn-punc">[</span>
+      <span class="syn-str">"Read"</span><span class="syn-punc">,</span>
+      <span class="syn-str">"Glob"</span><span class="syn-punc">,</span>
+      <span class="syn-str">"Grep"</span>
+    <span class="syn-punc">],</span>
+    <span class="syn-prop">systemPrompt</span><span class="syn-punc">:</span> <span class="syn-str">`你是一个代码分析专家。
+请仔细阅读项目文件并给出
+结构化的分析报告。`</span>
+  <span class="syn-punc">}</span>
+<span class="syn-punc">});</span></pre>
+      </div>
+      <div class="english-side">
+        <div class="english-line"><strong>Session 做了什么？</strong> 当你调用 <span class="inline-code">query()</span> 时，它会自动创建一个 Session。</div>
+        <div class="english-line"><strong>prompt</strong>：这是你给 Agent 的第一条指令。Session 会把它存起来。</div>
+        <div class="english-line"><strong>maxTurns: 50</strong>：Agent 最多可以进行 50 个来回。每一"轮"包括 Claude 的思考 + 工具调用 + 结果返回。</div>
+        <div class="english-line"><strong>model: "sonnet"</strong>：使用 Sonnet 模型——速度和能力的平衡选择。</div>
+        <div class="english-line"><strong>allowedTools</strong>：只给"只读"工具——Read（读文件）、Glob（搜索文件名）、Grep（搜索文件内容）。分析项目不需要写入权限！</div>
+        <div class="english-line"><strong>systemPrompt</strong>：给 Agent 一个"人设"——告诉它是代码分析专家，要给出结构化报告。这条消息 Agent 不会显示给用户看。</div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Quiz 2: Drag & Drop -->
+    <div class="quiz-block fade-in-up" id="quiz-2" role="region" aria-label="模块 2 测验">
+      <div class="quiz-badge">QUIZ / 拖拽匹配</div>
+      <div class="quiz-question">把每个组件名拖到对应的描述上：</div>
+
+      <div class="drag-quiz-container" id="drag-quiz-2">
+        <div class="drag-items-pool" id="drag-pool-2" aria-label="待匹配的组件">
+          <div class="drag-item" draggable="true" data-drag-id="query" tabindex="0">query()</div>
+          <div class="drag-item" draggable="true" data-drag-id="session" tabindex="0">Session</div>
+          <div class="drag-item" draggable="true" data-drag-id="hook" tabindex="0">Hook</div>
+          <div class="drag-item" draggable="true" data-drag-id="tool" tabindex="0">Tool</div>
+          <div class="drag-item" draggable="true" data-drag-id="mcp" tabindex="0">MCP Server</div>
+        </div>
+        <div class="drag-targets" id="drag-targets-2">
+          <div class="drag-target" data-accept="query" aria-label="匹配区域">
+            <span class="drag-target-slot"></span>
+            <span class="drag-target-label">发号施令的"导演"，启动整个工作流</span>
+          </div>
+          <div class="drag-target" data-accept="session" aria-label="匹配区域">
+            <span class="drag-target-slot"></span>
+            <span class="drag-target-label">保持上下文连续的"舞台"</span>
+          </div>
+          <div class="drag-target" data-accept="hook" aria-label="匹配区域">
+            <span class="drag-target-slot"></span>
+            <span class="drag-target-label">检查每个操作是否合规的"安保"</span>
+          </div>
+          <div class="drag-target" data-accept="tool" aria-label="匹配区域">
+            <span class="drag-target-slot"></span>
+            <span class="drag-target-label">Agent 用来完成具体操作的"道具"</span>
+          </div>
+          <div class="drag-target" data-accept="mcp" aria-label="匹配区域">
+            <span class="drag-target-slot"></span>
+            <span class="drag-target-label">通过标准协议提供工具的独立服务</span>
+          </div>
+        </div>
+      </div>
+      <button class="quiz-check-btn" onclick="checkDragQuiz('drag-quiz-2')" id="drag-check-2">检查匹配</button>
+      <div class="quiz-feedback" id="drag-quiz-2-feedback"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================
+     MODULE 3: 数据如何流动——从输入到输出
+     ============================================ -->
+<section class="module-section module-bg-3" id="module-3" data-module-index="3" data-module-title="数据流动" aria-label="模块 3: 数据如何流动">
+  <div class="module-container">
+    <div class="module-header fade-in-up">
+      <div class="module-number">
+        <div class="module-number-badge" style="background:var(--color-actor-3)">3</div>
+        MODULE 03
+      </div>
+      <h2>数据如何流动——从输入到输出</h2>
+      <p class="module-subtitle">理解消息在 Agent 系统中的旅程，你才能真正掌控它。</p>
+    </div>
+
+    <div class="content-card fade-in-up">
+      <h3>快递分拣中心</h3>
+      <p>
+        Agent 的数据流动就像一个快递分拣中心：你的消息进来后，会被分类处理——有些需要 Agent 思考（推理），有些需要调用工具（执行），最后结果打包返回给你。
+      </p>
+
+      <div class="callout-box">
+        <p><strong>Agent 像快递分拣中心：</strong>消息（包裹）进来 → 被分类（是文本？是工具调用请求？是工具结果？）→ 发往对应的处理站 → 处理完毕后继续流转或返回给用户。</p>
+      </div>
+    </div>
+
+    <!-- Data Flow Animation -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">数据流动步进动画</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">点击"下一步"，看数据如何在系统中流动：</p>
+
+    <div class="dataflow-container fade-in-up" id="dataflow-1" role="region" aria-label="数据流动动画">
+      <div class="dataflow-steps">
+        <div class="dataflow-step" data-step="0">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-1)">U</div>
+          <span class="dataflow-step-label">用户输入</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="1">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-2)">Q</div>
+          <span class="dataflow-step-label">query()</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="2">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-3)">C</div>
+          <span class="dataflow-step-label">Claude API</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="3">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-4)">T</div>
+          <span class="dataflow-step-label">工具执行</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="4">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-5)">R</div>
+          <span class="dataflow-step-label">结果返回</span>
+        </div>
+      </div>
+      <div class="dataflow-description" id="dataflow-1-desc">
+        点击"开始"按钮，逐步查看数据流动过程
+      </div>
+      <div class="dataflow-controls">
+        <button class="dataflow-btn" onclick="resetDataflow('dataflow-1')">重置</button>
+        <button class="dataflow-btn primary" onclick="nextDataflowStep('dataflow-1')">开始 &#9654;</button>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Code ↔ English: Message Types -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">消息类型解析</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">Agent 返回的消息有不同类型，学会区分它们：</p>
+
+    <div class="code-english-block fade-in-up">
+      <div class="code-side">
+        <pre><span class="syn-kw">for await</span> <span class="syn-punc">(</span><span class="syn-kw">const</span> <span class="syn-txt">message</span> <span class="syn-kw">of</span> <span class="syn-txt">q</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+
+  <span class="syn-kw">if</span> <span class="syn-punc">(</span><span class="syn-txt">message</span><span class="syn-punc">.</span><span class="syn-prop">type</span> <span class="syn-op">===</span> <span class="syn-str">'system'</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+    <span class="syn-cm">// 系统消息：初始化信息</span>
+    <span class="syn-cm">// 比如 session ID、配置确认等</span>
+  <span class="syn-punc">}</span>
+
+  <span class="syn-kw">if</span> <span class="syn-punc">(</span><span class="syn-txt">message</span><span class="syn-punc">.</span><span class="syn-prop">type</span> <span class="syn-op">===</span> <span class="syn-str">'assistant'</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+    <span class="syn-txt">message</span><span class="syn-punc">.</span><span class="syn-prop">message</span><span class="syn-punc">.</span><span class="syn-prop">content</span><span class="syn-punc">.</span><span class="syn-fn">forEach</span><span class="syn-punc">(</span>
+      <span class="syn-param">block</span> <span class="syn-kw">=&gt;</span> <span class="syn-punc">{</span>
+      <span class="syn-kw">if</span> <span class="syn-punc">(</span><span class="syn-param">block</span><span class="syn-punc">.</span><span class="syn-prop">type</span> <span class="syn-op">===</span> <span class="syn-str">'text'</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+        <span class="syn-txt">console</span><span class="syn-punc">.</span><span class="syn-fn">log</span><span class="syn-punc">(</span>
+          <span class="syn-str">'Text:'</span><span class="syn-punc">,</span> <span class="syn-param">block</span><span class="syn-punc">.</span><span class="syn-prop">text</span>
+        <span class="syn-punc">);</span>
+      <span class="syn-punc">}</span>
+      <span class="syn-kw">if</span> <span class="syn-punc">(</span><span class="syn-param">block</span><span class="syn-punc">.</span><span class="syn-prop">type</span> <span class="syn-op">===</span> <span class="syn-str">'tool_use'</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+        <span class="syn-txt">console</span><span class="syn-punc">.</span><span class="syn-fn">log</span><span class="syn-punc">(</span>
+          <span class="syn-str">'Tool:'</span><span class="syn-punc">,</span> <span class="syn-param">block</span><span class="syn-punc">.</span><span class="syn-prop">name</span>
+        <span class="syn-punc">);</span>
+      <span class="syn-punc">}</span>
+    <span class="syn-punc">});</span>
+  <span class="syn-punc">}</span>
+
+  <span class="syn-kw">if</span> <span class="syn-punc">(</span><span class="syn-txt">message</span><span class="syn-punc">.</span><span class="syn-prop">type</span> <span class="syn-op">===</span> <span class="syn-str">'result'</span><span class="syn-punc">)</span> <span class="syn-punc">{</span>
+    <span class="syn-cm">// 工具执行结果返回</span>
+  <span class="syn-punc">}</span>
+
+<span class="syn-punc">}</span></pre>
+      </div>
+      <div class="english-side">
+        <div class="english-line"><strong>消息监听循环：</strong>用 <span class="inline-code">for await</span> 持续接收消息，就像听广播一样。</div>
+        <div class="english-line"><strong>type === 'system'：</strong>系统消息。Agent 启动时会发这种消息，包含初始化信息。你通常不需要特别处理它。</div>
+        <div class="english-line"><strong>type === 'assistant'：</strong>这是 Claude 的回复！它的 content 是一个数组，里面可能有：<br>
+        - <strong>text</strong>：Claude 说的话（给你看的文字）<br>
+        - <strong>tool_use</strong>：Claude 想调用某个工具（比如要读文件、执行命令）</div>
+        <div class="english-line"><strong>block.type === 'text'：</strong>找到纯文本内容，这就是 Claude "说"的话。</div>
+        <div class="english-line"><strong>block.type === 'tool_use'：</strong>找到工具调用请求。<span class="inline-code">block.name</span> 就是工具的名字（如 "Bash"、"Read"）。</div>
+        <div class="english-line"><strong>type === 'result'：</strong>工具执行完毕后的结果。比如 Bash 命令的输出、文件的内容等。</div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- MessageQueue Concept -->
+    <div class="content-card fade-in-up">
+      <h3><span class="term-tooltip" data-tooltip="异步（Async）意味着操作不会阻塞程序——你可以在等待一个操作完成的同时做别的事情，就像一边等外卖一边看电视">异步</span>消息队列——叫号系统比喻</h3>
+      <p>
+        Agent 处理消息的方式就像餐厅的叫号系统：
+      </p>
+
+      <div class="step-tracker">
+        <div class="step-item active">
+          <div class="step-line">
+            <div class="step-dot"></div>
+            <div class="step-connector"></div>
+          </div>
+          <div class="step-content">
+            <div class="step-title">1. 取号排队（消息入队）</div>
+            <div class="step-desc">用户发送消息，进入消息队列等待处理。就像你到餐厅取了个号。</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-line">
+            <div class="step-dot"></div>
+            <div class="step-connector"></div>
+          </div>
+          <div class="step-content">
+            <div class="step-title">2. 叫号处理（消息消费）</div>
+            <div class="step-desc">Agent 按顺序处理每条消息。轮到你的号了，厨师开始做你的菜。</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-line">
+            <div class="step-dot"></div>
+            <div class="step-connector"></div>
+          </div>
+          <div class="step-content">
+            <div class="step-title">3. 中间可能加单（工具调用产生新消息）</div>
+            <div class="step-desc">处理过程中可能产生新的消息——比如 Agent 调用了一个工具，工具的结果就是新的消息。</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-line">
+            <div class="step-dot"></div>
+            <div class="step-connector" style="background:transparent"></div>
+          </div>
+          <div class="step-content">
+            <div class="step-title">4. 上菜（结果返回）</div>
+            <div class="step-desc">所有处理完成，最终结果流式返回给你。你不需要等所有菜都做完——做好一道上一道。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-box">
+        <p><strong>为什么用"流式"？</strong>因为 Agent 的回复可能很长（想想让它分析一整个项目），如果等它全部想完再显示，你可能要等很久。流式就像自助餐传送带——做好一个寿司就放上来，你可以立刻开始吃。</p>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Quiz 3 -->
+    <div class="quiz-block fade-in-up" id="quiz-3" role="region" aria-label="模块 3 测验">
+      <div class="quiz-badge">QUIZ / 追踪题</div>
+      <div class="quiz-question">用户发送"搜索最近的邮件并总结"，数据会经过哪些步骤？请选择正确的流程：</div>
+      <div class="quiz-options">
+        <button class="quiz-option" data-quiz="quiz-3" data-answer="a" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">A</span>
+          <span>用户输入 → Claude 直接回答 → 结束</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-3" data-answer="b" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">B</span>
+          <span>用户输入 → query() 发送到 Claude API → Claude 决定调用搜索工具 → 工具返回邮件列表 → Claude 阅读并总结 → 返回给用户</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-3" data-answer="c" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">C</span>
+          <span>用户输入 → 工具直接搜索 → 返回结果</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-3" data-answer="d" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">D</span>
+          <span>用户输入 → Session 保存 → 结束</span>
+        </button>
+      </div>
+      <button class="quiz-check-btn" onclick="checkQuiz('quiz-3', 'b')" disabled>检查答案</button>
+      <div class="quiz-feedback" id="quiz-3-feedback"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================
+     MODULE 4: 给 Agent 装备工具
+     ============================================ -->
+<section class="module-section module-bg-4" id="module-4" data-module-index="4" data-module-title="工具系统" aria-label="模块 4: 给 Agent 装备工具">
+  <div class="module-container">
+    <div class="module-header fade-in-up">
+      <div class="module-number">
+        <div class="module-number-badge" style="background:var(--color-actor-4)">4</div>
+        MODULE 04
+      </div>
+      <h2>给 Agent 装备工具——<span class="term-tooltip" data-tooltip="MCP（Model Context Protocol）是 Anthropic 推出的标准协议，让 AI 可以像 USB 一样即插即用地连接各种外部工具和数据源">MCP</span> 和自定义工具</h2>
+      <p class="module-subtitle">工具是 Agent 的双手——没有工具，它只能说不能做。</p>
+    </div>
+
+    <div class="content-card fade-in-up">
+      <h3>Agent 的工具箱</h3>
+      <p>
+        给 Agent 配工具就像给工人发工具箱。锤子（<span class="inline-code">Bash</span>）可以执行命令、敲钉子；尺子（<span class="inline-code">Read</span>）可以查看和测量；画笔（<span class="inline-code">Write</span>）可以创建和绘制。工人（Agent）会根据任务自己选择用哪个工具。
+      </p>
+
+      <div class="callout-box">
+        <p><strong>不要给太多也不要给太少。</strong>给 Agent 太多工具，它可能会困惑（就像给木匠一个全套手术器械）；太少又做不了事。关键是：根据任务场景，给它<strong>刚好够用</strong>的工具。</p>
+      </div>
+    </div>
+
+    <!-- Tool Definition: Four Key Parts -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">定义工具的四个关键部分</h3>
+
+    <div class="pattern-cards fade-in-up">
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-1)">N</div>
+        <h4>名称 (Name)</h4>
+        <p>工具的唯一标识符。Agent 通过名称来"点名"要用哪个工具。比如 "search_inbox"、"create_file"。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-2)">D</div>
+        <h4>描述 (Description)</h4>
+        <p>告诉 Agent 这个工具能做什么。描述越清楚，Agent 就越知道什么时候该用它。就像工具箱上的标签。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-3)">I</div>
+        <h4>输入 <span class="term-tooltip" data-tooltip="Schema（模式/结构定义）定义了数据应该长什么样——哪些字段是必须的、类型是什么等">Schema</span></h4>
+        <p>定义工具需要什么参数。就像说明书：这个工具需要一个"查询关键词"（字符串类型）和一个"最大结果数"（数字类型）。</p>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-card-icon" style="background:var(--color-actor-4)">F</div>
+        <h4>实现函数 (Handler)</h4>
+        <p>工具的实际逻辑——接收参数，执行操作，返回结果。这是工具的"内脏"，真正干活的部分。</p>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Code ↔ English: MCP Tool -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">代码解读：创建一个自定义工具</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">下面是一个"搜索邮箱"工具的完整定义：</p>
+
+    <div class="code-english-block fade-in-up">
+      <div class="code-side">
+        <pre><span class="syn-fn">tool</span><span class="syn-punc">(</span>
+  <span class="syn-str">"search_inbox"</span><span class="syn-punc">,</span>
+
+  <span class="syn-str">"Search emails using Gmail query syntax"</span><span class="syn-punc">,</span>
+
+  <span class="syn-punc">{</span>
+    <span class="syn-prop">gmailQuery</span><span class="syn-punc">:</span> <span class="syn-fn">z</span><span class="syn-punc">.</span><span class="syn-fn">string</span><span class="syn-punc">()</span>
+      <span class="syn-punc">.</span><span class="syn-fn">describe</span><span class="syn-punc">(</span><span class="syn-str">"Gmail query"</span><span class="syn-punc">)</span>
+  <span class="syn-punc">},</span>
+
+  <span class="syn-kw">async</span> <span class="syn-punc">(</span><span class="syn-param">args</span><span class="syn-punc">)</span> <span class="syn-kw">=&gt;</span> <span class="syn-punc">{</span>
+    <span class="syn-kw">const</span> <span class="syn-txt">results</span> <span class="syn-op">=</span>
+      <span class="syn-kw">await</span> <span class="syn-txt">emailAPI</span><span class="syn-punc">.</span><span class="syn-fn">searchEmails</span><span class="syn-punc">({</span>
+        <span class="syn-prop">gmailQuery</span><span class="syn-punc">:</span> <span class="syn-param">args</span><span class="syn-punc">.</span><span class="syn-prop">gmailQuery</span><span class="syn-punc">,</span>
+        <span class="syn-prop">limit</span><span class="syn-punc">:</span> <span class="syn-num">30</span>
+      <span class="syn-punc">});</span>
+    <span class="syn-kw">return</span> <span class="syn-punc">{</span>
+      <span class="syn-prop">content</span><span class="syn-punc">:</span> <span class="syn-punc">[{</span>
+        <span class="syn-prop">type</span><span class="syn-punc">:</span> <span class="syn-str">"text"</span><span class="syn-punc">,</span>
+        <span class="syn-prop">text</span><span class="syn-punc">:</span> <span class="syn-type">JSON</span><span class="syn-punc">.</span><span class="syn-fn">stringify</span><span class="syn-punc">(</span>
+          <span class="syn-txt">results</span><span class="syn-punc">,</span> <span class="syn-kw">null</span><span class="syn-punc">,</span> <span class="syn-num">2</span>
+        <span class="syn-punc">)</span>
+      <span class="syn-punc">}]</span>
+    <span class="syn-punc">};</span>
+  <span class="syn-punc">}</span>
+<span class="syn-punc">)</span></pre>
+      </div>
+      <div class="english-side">
+        <div class="english-line"><strong>第 1 部分 - 名称：</strong><span class="inline-code">"search_inbox"</span> 就是这个工具的名字。Agent 想搜邮件时会说："我要用 search_inbox 工具"。</div>
+        <div class="english-line"><strong>第 2 部分 - 描述：</strong>告诉 Agent 这个工具的功能——"用 Gmail 查询语法搜索邮件"。这是 Agent 决定"什么时候用这个工具"的依据。</div>
+        <div class="english-line"><strong>第 3 部分 - 输入 Schema：</strong>使用 <span class="inline-code">z</span>（<span class="term-tooltip" data-tooltip="Zod 是一个 TypeScript 数据验证库，用来定义和检查数据的结构和类型">Zod</span> 库）定义参数：需要一个字符串类型的 <span class="inline-code">gmailQuery</span>。就像一个表单，规定了"必填项"。</div>
+        <div class="english-line"><strong>第 4 部分 - 实现函数：</strong><span class="inline-code">async</span> 表示这是异步操作（因为要等网络请求）。函数接收参数 <span class="inline-code">args</span>，调用真正的邮件 API 搜索，最多返回 30 条结果。</div>
+        <div class="english-line"><strong>返回格式：</strong>工具必须返回特定格式的内容——一个 <span class="inline-code">content</span> 数组，里面是文本块。用 <span class="inline-code">JSON.stringify</span> 把结果转成格式化的文本让 Agent 阅读。</div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Three Types of Tools -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">三种类型的工具</h3>
+
+    <div class="tabs-container fade-in-up">
+      <div class="tabs-header">
+        <button class="tab-btn active" onclick="switchTab(this, 'tab-builtin')">内置工具</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-mcp')">MCP 工具</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-custom')">自定义工具</button>
+      </div>
+      <div class="tab-content active" id="tab-builtin">
+        <div class="content-card" style="margin-bottom:0;box-shadow:none;border:1px solid rgba(44,42,40,0.08)">
+          <h4>内置工具（Built-in Tools）</h4>
+          <p>SDK 自带的工具，开箱即用，不需要你写任何代码：</p>
+          <div class="pattern-cards" style="margin-top:16px">
+            <div class="pattern-card" style="padding:16px">
+              <h4 style="font-size:0.95rem"><span class="inline-code">Bash</span></h4>
+              <p style="font-size:0.82rem">执行终端命令。像 ls、cat、npm install 等。</p>
+            </div>
+            <div class="pattern-card" style="padding:16px">
+              <h4 style="font-size:0.95rem"><span class="inline-code">Read</span></h4>
+              <p style="font-size:0.82rem">读取文件内容。让 Agent 能"看到"文件里写了什么。</p>
+            </div>
+            <div class="pattern-card" style="padding:16px">
+              <h4 style="font-size:0.95rem"><span class="inline-code">Write</span></h4>
+              <p style="font-size:0.82rem">写入文件。创建新文件或覆盖已有文件。</p>
+            </div>
+            <div class="pattern-card" style="padding:16px">
+              <h4 style="font-size:0.95rem"><span class="inline-code">Glob</span></h4>
+              <p style="font-size:0.82rem">搜索文件名。类似于"找找叫 *.ts 的文件"。</p>
+            </div>
+            <div class="pattern-card" style="padding:16px">
+              <h4 style="font-size:0.95rem"><span class="inline-code">Grep</span></h4>
+              <p style="font-size:0.82rem">搜索文件内容。"找找哪个文件里写了 TODO"。</p>
+            </div>
+            <div class="pattern-card" style="padding:16px">
+              <h4 style="font-size:0.95rem"><span class="inline-code">WebSearch</span></h4>
+              <p style="font-size:0.82rem">搜索互联网。让 Agent 能查找最新信息。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-mcp">
+        <div class="content-card" style="margin-bottom:0;box-shadow:none;border:1px solid rgba(44,42,40,0.08)">
+          <h4>MCP 工具（来自 MCP Server）</h4>
+          <p>MCP Server 是独立运行的服务，通过标准协议为 Agent 提供工具。就像 USB 设备——即插即用。</p>
+          <p style="margin-top:12px"><strong>优势：</strong></p>
+          <ul style="padding-left:20px;color:var(--color-text-secondary);font-size:0.9rem">
+            <li style="margin:6px 0">多个 Agent 可以共享同一个 MCP Server</li>
+            <li style="margin:6px 0">工具的实现和 Agent 完全解耦</li>
+            <li style="margin:6px 0">可以用任何语言编写（Python、TypeScript 等）</li>
+            <li style="margin:6px 0">社区有大量现成的 MCP Server 可用</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-custom">
+        <div class="content-card" style="margin-bottom:0;box-shadow:none;border:1px solid rgba(44,42,40,0.08)">
+          <h4>自定义工具（Custom Tools）</h4>
+          <p>当内置工具和 MCP 工具都满足不了你的需求时，你可以自己定义工具。就像上面的 <span class="inline-code">search_inbox</span> 例子。</p>
+          <p style="margin-top:12px"><strong>适用场景：</strong></p>
+          <ul style="padding-left:20px;color:var(--color-text-secondary);font-size:0.9rem">
+            <li style="margin:6px 0">连接你自己的 API 或数据库</li>
+            <li style="margin:6px 0">封装特定业务逻辑</li>
+            <li style="margin:6px 0">集成第三方服务</li>
+            <li style="margin:6px 0">需要特殊权限或认证的操作</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Quiz 4 -->
+    <div class="quiz-block fade-in-up" id="quiz-4" role="region" aria-label="模块 4 测验">
+      <div class="quiz-badge">QUIZ / 场景题</div>
+      <div class="quiz-question">你正在构建一个文件整理 Agent。它需要：浏览文件夹、读取文件名、按类型创建子文件夹、移动文件。你应该给它哪些工具？</div>
+      <div class="quiz-options">
+        <button class="quiz-option" data-quiz="quiz-4" data-answer="a" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">A</span>
+          <span>Bash + Read —— 用 Bash 执行 ls 和 mv 命令，用 Read 查看文件内容</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-4" data-answer="b" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">B</span>
+          <span>Glob + Bash —— 用 Glob 搜索文件，用 Bash 创建文件夹和移动文件</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-4" data-answer="c" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">C</span>
+          <span>Read + Write + WebSearch —— 读取文件、写入日志、搜索最佳整理方案</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-4" data-answer="d" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">D</span>
+          <span>只用 WebSearch —— 让 Agent 搜索怎么整理文件，然后告诉你手动操作</span>
+        </button>
+      </div>
+      <button class="quiz-check-btn" onclick="checkQuiz('quiz-4', 'b')" disabled>检查答案</button>
+      <div class="quiz-feedback" id="quiz-4-feedback"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================
+     MODULE 5: 安全围栏——Hook 和权限控制
+     ============================================ -->
+<section class="module-section module-bg-5" id="module-5" data-module-index="5" data-module-title="安全围栏" aria-label="模块 5: 安全围栏">
+  <div class="module-container">
+    <div class="module-header fade-in-up">
+      <div class="module-number">
+        <div class="module-number-badge" style="background:var(--color-actor-5)">5</div>
+        MODULE 05
+      </div>
+      <h2>安全围栏——Hook 和权限控制</h2>
+      <p class="module-subtitle">给 Agent 装上"刹车"——没有安全机制的 Agent 就像没有交通规则的马路。</p>
+    </div>
+
+    <div class="content-card fade-in-up">
+      <h3>为什么需要安全围栏？</h3>
+      <p>
+        Agent 能自主决策是它的优势，但也意味着风险。想象一个实习生有了公司所有系统的管理员权限——它可能会不小心删除重要数据、修改不该改的配置、或者访问敏感信息。
+      </p>
+      <p>
+        <span class="term-tooltip" data-tooltip="Hook（钩子）是一种编程模式，允许你在特定事件发生时插入自定义逻辑——就像在流水线上设置检查点">Hook</span> 就是你设置的检查点——每个操作在执行前都要经过安检。
+      </p>
+
+      <div class="callout-box">
+        <p><strong>Hook 就像机场安检：</strong>每个"乘客"（工具调用）都要经过检查。安检员可以做三件事：<strong>放行</strong>（允许执行）、<strong>拦截</strong>（拒绝执行）、<strong>修改</strong>（调整后放行）。你可以针对不同的"航班"（工具类型）设置不同的安检规则。</p>
+      </div>
+    </div>
+
+    <!-- Hook Types -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">两种 Hook 类型</h3>
+    <div class="comparison-grid fade-in-up">
+      <div class="comparison-card v2">
+        <span class="comparison-label" style="background:rgba(217,79,48,0.1);color:var(--color-accent)">PRE</span>
+        <h4>PreToolUse（执行前检查）</h4>
+        <ul>
+          <li>在工具<strong>执行之前</strong>触发</li>
+          <li>可以检查参数是否合规</li>
+          <li>可以阻止危险操作</li>
+          <li>可以修改参数后再放行</li>
+          <li>就像安检——上飞机前检查行李</li>
+        </ul>
+      </div>
+      <div class="comparison-card v2">
+        <span class="comparison-label" style="background:rgba(45,139,85,0.1);color:var(--color-actor-5)">POST</span>
+        <h4>PostToolUse（执行后检查）</h4>
+        <ul>
+          <li>在工具<strong>执行之后</strong>触发</li>
+          <li>可以检查返回结果</li>
+          <li>可以过滤敏感信息</li>
+          <li>可以记录审计日志</li>
+          <li>就像海关——检查你带回来了什么</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Code ↔ English: Hook Implementation -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">代码解读：实现一个安全 Hook</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">这个 Hook 限制 Agent 只能在指定文件夹内写文件：</p>
+
+    <div class="code-english-block fade-in-up">
+      <div class="code-side">
+        <pre><span class="syn-prop">hooks</span><span class="syn-punc">:</span> <span class="syn-punc">{</span>
+  <span class="syn-prop">PreToolUse</span><span class="syn-punc">:</span> <span class="syn-punc">[{</span>
+    <span class="syn-prop">matcher</span><span class="syn-punc">:</span> <span class="syn-str">"Write|Edit"</span><span class="syn-punc">,</span>
+    <span class="syn-prop">hooks</span><span class="syn-punc">:</span> <span class="syn-punc">[</span>
+      <span class="syn-kw">async</span> <span class="syn-punc">(</span><span class="syn-param">input</span><span class="syn-punc">:</span> <span class="syn-type">any</span><span class="syn-punc">)</span> <span class="syn-kw">=&gt;</span> <span class="syn-punc">{</span>
+        <span class="syn-kw">const</span> <span class="syn-txt">filePath</span> <span class="syn-op">=</span>
+          <span class="syn-param">input</span><span class="syn-punc">.</span><span class="syn-prop">tool_input</span><span class="syn-punc">.</span><span class="syn-prop">file_path</span>
+          <span class="syn-op">||</span> <span class="syn-str">''</span><span class="syn-punc">;</span>
+
+        <span class="syn-kw">if</span> <span class="syn-punc">(!</span><span class="syn-txt">filePath</span><span class="syn-punc">.</span><span class="syn-fn">startsWith</span><span class="syn-punc">(</span>
+          <span class="syn-txt">customScriptsPath</span>
+        <span class="syn-punc">))</span> <span class="syn-punc">{</span>
+          <span class="syn-kw">return</span> <span class="syn-punc">{</span>
+            <span class="syn-prop">decision</span><span class="syn-punc">:</span> <span class="syn-str">'block'</span><span class="syn-punc">,</span>
+            <span class="syn-prop">stopReason</span><span class="syn-punc">:</span>
+              <span class="syn-str">'Only custom_scripts allowed'</span><span class="syn-punc">,</span>
+            <span class="syn-prop">continue</span><span class="syn-punc">:</span> <span class="syn-kw">false</span>
+          <span class="syn-punc">};</span>
+        <span class="syn-punc">}</span>
+
+        <span class="syn-kw">return</span> <span class="syn-punc">{</span> <span class="syn-prop">continue</span><span class="syn-punc">:</span> <span class="syn-kw">true</span> <span class="syn-punc">};</span>
+      <span class="syn-punc">}</span>
+    <span class="syn-punc">]</span>
+  <span class="syn-punc">}]</span>
+<span class="syn-punc">}</span></pre>
+      </div>
+      <div class="english-side">
+        <div class="english-line"><strong>hooks 配置对象：</strong>这个对象定义了所有的安全检查规则。它是 query() 配置的一部分。</div>
+        <div class="english-line"><strong>PreToolUse：</strong>表示"在工具执行之前"触发的检查。</div>
+        <div class="english-line"><strong>matcher: "Write|Edit"：</strong>只对 Write 和 Edit 这两个工具生效。<span class="inline-code">|</span> 表示"或"。其他工具（如 Read、Bash）不受此规则影响。</div>
+        <div class="english-line"><strong>input.tool_input.file_path：</strong>从工具调用的参数中获取"文件路径"。就像安检员检查你的登机牌。</div>
+        <div class="english-line"><strong>startsWith(customScriptsPath)：</strong>检查文件路径是否在允许的文件夹内。如果路径<strong>不是</strong>以指定路径开头的——</div>
+        <div class="english-line"><strong>decision: 'block'：</strong>直接拦截！返回拒绝信息，Agent 不能执行这次写入操作。<span class="inline-code">continue: false</span> 表示停止后续处理。</div>
+        <div class="english-line"><strong>return { continue: true }：</strong>如果路径合规，放行！让工具正常执行。</div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Permission Model Architecture -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">权限管理三层模型</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">Agent 的权限控制分三个层次，从粗到细：</p>
+
+    <div class="arch-diagram fade-in-up">
+      <div class="arch-layers">
+        <div class="arch-layer">
+          <div class="arch-node" style="background:var(--color-actor-1);min-width:300px">
+            Layer 1: allowedTools<br>
+            <span style="font-size:0.72rem;opacity:0.8">决定 Agent 能用哪些工具</span>
+          </div>
+        </div>
+        <div class="arch-connector">&#8595;</div>
+        <div class="arch-layer">
+          <div class="arch-node" style="background:var(--color-actor-2);min-width:300px">
+            Layer 2: PreToolUse Hook<br>
+            <span style="font-size:0.72rem;opacity:0.8">检查每次工具调用的参数是否合规</span>
+          </div>
+        </div>
+        <div class="arch-connector">&#8595;</div>
+        <div class="arch-layer">
+          <div class="arch-node" style="background:var(--color-actor-5);min-width:300px">
+            Layer 3: PostToolUse Hook<br>
+            <span style="font-size:0.72rem;opacity:0.8">检查和过滤工具的执行结果</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout-box fade-in-up">
+      <p><strong>三道门：</strong>第一道门（allowedTools）决定你能不能进大楼；第二道门（PreToolUse）检查你能进哪个房间；第三道门（PostToolUse）检查你从房间里带出了什么。三层防护，层层把关。</p>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Group Chat: Hook in Action -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">Hook 实战：拦截危险操作</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">看看当 Agent 尝试写入不允许的路径时会发生什么：</p>
+
+    <div class="group-chat fade-in-up" id="chat-2" role="region" aria-label="Hook 拦截对话动画">
+      <div class="group-chat-header">
+        <div class="group-chat-title">Hook 安全检查实况</div>
+      </div>
+      <div class="group-chat-messages" id="chat-2-messages">
+        <div class="chat-message right" data-delay="0">
+          <div class="chat-avatar" style="background:var(--color-actor-2)">A</div>
+          <div class="chat-bubble" style="background:var(--color-actor-2)">
+            <div class="chat-sender" style="color:rgba(255,255,255,0.8)">Agent</div>
+            我需要把分析结果写到 /etc/config.json 里
+          </div>
+        </div>
+        <div class="chat-message" data-delay="900">
+          <div class="chat-avatar" style="background:var(--color-actor-3)">H</div>
+          <div class="chat-bubble">
+            <div class="chat-sender" style="color:var(--color-actor-3)">PreToolUse Hook</div>
+            等一下！让我检查一下...工具: Write，路径: /etc/config.json
+          </div>
+        </div>
+        <div class="chat-message" data-delay="1800">
+          <div class="chat-avatar" style="background:var(--color-actor-1)">H</div>
+          <div class="chat-bubble" style="border:2px solid var(--color-accent)">
+            <div class="chat-sender" style="color:var(--color-accent)">PreToolUse Hook</div>
+            BLOCKED! /etc/config.json 不在允许的路径范围内。只允许写入 /home/user/custom_scripts/ 目录。
+          </div>
+        </div>
+        <div class="chat-message right" data-delay="2700">
+          <div class="chat-avatar" style="background:var(--color-actor-2)">A</div>
+          <div class="chat-bubble" style="background:var(--color-actor-2)">
+            <div class="chat-sender" style="color:rgba(255,255,255,0.8)">Agent</div>
+            好的，我换个路径。写到 /home/user/custom_scripts/analysis.json
+          </div>
+        </div>
+        <div class="chat-message" data-delay="3600">
+          <div class="chat-avatar" style="background:var(--color-actor-5)">H</div>
+          <div class="chat-bubble" style="border:2px solid var(--color-actor-5)">
+            <div class="chat-sender" style="color:var(--color-actor-5)">PreToolUse Hook</div>
+            APPROVED! 路径合规，允许写入。
+          </div>
+        </div>
+        <div class="chat-message" data-delay="4500">
+          <div class="chat-avatar" style="background:var(--color-actor-4)">T</div>
+          <div class="chat-bubble">
+            <div class="chat-sender" style="color:var(--color-actor-4)">Tool (Write)</div>
+            文件写入成功！analysis.json (2.3KB)
+          </div>
+        </div>
+      </div>
+      <button class="chat-play-btn" onclick="playChat('chat-2')" aria-label="播放对话动画">
+        &#9654; 播放对话
+      </button>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Quiz 5 -->
+    <div class="quiz-block fade-in-up" id="quiz-5" role="region" aria-label="模块 5 测验">
+      <div class="quiz-badge">QUIZ / 调试题</div>
+      <div class="quiz-question">Agent 报错说"被阻止写入文件 /app/src/index.ts"。根据你学到的 Hook 知识，以下哪个最可能是原因？</div>
+      <div class="quiz-options">
+        <button class="quiz-option" data-quiz="quiz-5" data-answer="a" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">A</span>
+          <span>文件不存在，所以无法写入</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-5" data-answer="b" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">B</span>
+          <span>PreToolUse Hook 检测到写入路径 /app/src/ 不在允许的目录列表中，触发了 block 决策</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-5" data-answer="c" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">C</span>
+          <span>Claude API 返回了错误</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-5" data-answer="d" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">D</span>
+          <span>网络连接超时</span>
+        </button>
+      </div>
+      <button class="quiz-check-btn" onclick="checkQuiz('quiz-5', 'b')" disabled>检查答案</button>
+      <div class="quiz-feedback" id="quiz-5-feedback"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================
+     MODULE 6: 多 Agent 协作
+     ============================================ -->
+<section class="module-section module-bg-6" id="module-6" data-module-index="6" data-module-title="多 Agent 协作" aria-label="模块 6: 多 Agent 协作">
+  <div class="module-container">
+    <div class="module-header fade-in-up">
+      <div class="module-number">
+        <div class="module-number-badge" style="background:var(--color-actor-2)">6</div>
+        MODULE 06
+      </div>
+      <h2>多 Agent 协作——团队合作的力量</h2>
+      <p class="module-subtitle">一个人干不过一个团队。当任务足够复杂时，让多个 Agent 分工协作。</p>
+    </div>
+
+    <div class="content-card fade-in-up">
+      <h3>从单兵作战到团队协作</h3>
+      <p>
+        到目前为止，我们一直在和单个 Agent 打交道。但现实世界的任务往往需要多种专业技能——就像一个项目团队需要设计师、开发者、测试人员一样。
+      </p>
+      <p>
+        多 Agent 系统就是让多个"专家 Agent"分工合作：一个负责搜索、一个负责分析、一个负责写报告。它们由一个"领导 Agent"统一协调。
+      </p>
+
+      <div class="callout-box">
+        <p><strong>多 Agent 系统像一个项目团队：</strong>Lead Agent 是<strong>项目经理</strong>，不亲自写代码或做设计，而是分配任务给专家：Researcher（搜索员）负责收集资料，Data Analyst（数据分析师）负责整理数据，Report Writer（写手）负责输出最终报告。</p>
+      </div>
+    </div>
+
+    <!-- Architecture Diagram -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">多 Agent 架构图</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">一个典型的多 Agent 研究系统：</p>
+
+    <div class="arch-diagram fade-in-up">
+      <div class="arch-layers">
+        <div class="arch-layer">
+          <div class="arch-node" style="background:var(--color-actor-1);min-width:250px">
+            Lead Agent<br>
+            <span style="font-size:0.72rem;opacity:0.8">项目经理 / 任务分配与汇总</span>
+          </div>
+        </div>
+        <div class="arch-connector">&#8595; 分配任务 &#8595;</div>
+        <div class="arch-layer">
+          <div class="arch-node" style="background:var(--color-actor-2)">
+            Researcher #1<br>
+            <span style="font-size:0.72rem;opacity:0.8">搜索公开资料</span>
+          </div>
+          <div class="arch-node" style="background:var(--color-actor-3)">
+            Researcher #2<br>
+            <span style="font-size:0.72rem;opacity:0.8">搜索学术论文</span>
+          </div>
+        </div>
+        <div class="arch-connector">&#8595; 传递数据 &#8595;</div>
+        <div class="arch-layer">
+          <div class="arch-node" style="background:var(--color-actor-4)">
+            Data Analyst<br>
+            <span style="font-size:0.72rem;opacity:0.8">提取关键指标和图表</span>
+          </div>
+        </div>
+        <div class="arch-connector">&#8595; 分析结果 &#8595;</div>
+        <div class="arch-layer">
+          <div class="arch-node" style="background:var(--color-actor-5)">
+            Report Writer<br>
+            <span style="font-size:0.72rem;opacity:0.8">撰写最终研究报告</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Data Flow: Multi-Agent -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">多 Agent 协作流程</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">逐步查看多 Agent 如何协作完成一个市场研究任务：</p>
+
+    <div class="dataflow-container fade-in-up" id="dataflow-2" role="region" aria-label="多 Agent 数据流动画">
+      <div class="dataflow-steps">
+        <div class="dataflow-step" data-step="0">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-1)">L</div>
+          <span class="dataflow-step-label">Lead Agent</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="1">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-2)">R</div>
+          <span class="dataflow-step-label">Researchers</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="2">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-4)">D</div>
+          <span class="dataflow-step-label">Data Analyst</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="3">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-5)">W</div>
+          <span class="dataflow-step-label">Report Writer</span>
+        </div>
+        <span class="dataflow-arrow">&#8594;</span>
+        <div class="dataflow-step" data-step="4">
+          <div class="dataflow-step-icon" style="background:var(--color-actor-1)">L</div>
+          <span class="dataflow-step-label">Lead 汇总</span>
+        </div>
+      </div>
+      <div class="dataflow-description" id="dataflow-2-desc">
+        点击"开始"按钮，查看多 Agent 协作流程
+      </div>
+      <div class="dataflow-controls">
+        <button class="dataflow-btn" onclick="resetDataflow('dataflow-2')">重置</button>
+        <button class="dataflow-btn primary" onclick="nextDataflowStep('dataflow-2')">开始 &#9654;</button>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Code ↔ English: Agent Definition -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">代码解读：定义专家 Agent</h3>
+    <p class="fade-in-up" style="margin-bottom:16px;color:var(--color-text-secondary);">用 <span class="term-tooltip" data-tooltip="Python 是一门流行的编程语言，以简洁易读著称，广泛用于 AI、数据科学和自动化">Python</span> 定义多个专家 Agent：</p>
+
+    <div class="code-english-block fade-in-up">
+      <div class="code-side">
+        <pre><span class="syn-txt">agents</span> <span class="syn-op">=</span> <span class="syn-punc">{</span>
+  <span class="syn-str">"researcher"</span><span class="syn-punc">:</span> <span class="syn-type">AgentDefinition</span><span class="syn-punc">(</span>
+    <span class="syn-prop">description</span><span class="syn-op">=</span><span class="syn-str">"Search and find information"</span><span class="syn-punc">,</span>
+    <span class="syn-prop">tools</span><span class="syn-op">=</span><span class="syn-punc">[</span><span class="syn-str">"WebSearch"</span><span class="syn-punc">,</span> <span class="syn-str">"Write"</span><span class="syn-punc">],</span>
+    <span class="syn-prop">prompt</span><span class="syn-op">=</span><span class="syn-fn">load_prompt</span><span class="syn-punc">(</span>
+      <span class="syn-str">"researcher.txt"</span>
+    <span class="syn-punc">),</span>
+    <span class="syn-prop">model</span><span class="syn-op">=</span><span class="syn-str">"haiku"</span>
+  <span class="syn-punc">),</span>
+
+  <span class="syn-str">"data-analyst"</span><span class="syn-punc">:</span> <span class="syn-type">AgentDefinition</span><span class="syn-punc">(</span>
+    <span class="syn-prop">description</span><span class="syn-op">=</span><span class="syn-str">"Extract metrics and charts"</span><span class="syn-punc">,</span>
+    <span class="syn-prop">tools</span><span class="syn-op">=</span><span class="syn-punc">[</span>
+      <span class="syn-str">"Glob"</span><span class="syn-punc">,</span> <span class="syn-str">"Read"</span><span class="syn-punc">,</span>
+      <span class="syn-str">"Bash"</span><span class="syn-punc">,</span> <span class="syn-str">"Write"</span>
+    <span class="syn-punc">],</span>
+    <span class="syn-prop">prompt</span><span class="syn-op">=</span><span class="syn-fn">load_prompt</span><span class="syn-punc">(</span>
+      <span class="syn-str">"data_analyst.txt"</span>
+    <span class="syn-punc">),</span>
+    <span class="syn-prop">model</span><span class="syn-op">=</span><span class="syn-str">"haiku"</span>
+  <span class="syn-punc">)</span>
+<span class="syn-punc">}</span></pre>
+      </div>
+      <div class="english-side">
+        <div class="english-line"><strong>agents 字典：</strong>定义了团队成员。每个成员用一个名字作为 key（如 "researcher"、"data-analyst"）。</div>
+        <div class="english-line"><strong>AgentDefinition：</strong>创建一个 Agent 的"人物设定卡"——描述它是谁、能做什么、擅长什么。</div>
+        <div class="english-line"><strong>description：</strong>一句话描述这个 Agent 的角色。Lead Agent 会根据这个描述来决定"这个任务应该分配给谁"。</div>
+        <div class="english-line"><strong>tools：</strong>这个 Agent 可以使用的工具列表。注意每个 Agent 只拿到它需要的工具——Researcher 有搜索和写入，Analyst 有文件操作和命令执行。</div>
+        <div class="english-line"><strong>prompt = load_prompt(...)：</strong>从文件加载详细的 Agent 指令。这个 prompt 会详细描述 Agent 的工作方式、输出格式等。</div>
+        <div class="english-line"><strong>model = "haiku"：</strong>使用最快最便宜的 Haiku 模型。子 Agent 通常不需要最强的模型——速度和成本更重要。Lead Agent 可以用更强的 "sonnet" 或 "opus"。</div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- When to use single vs multi -->
+    <h3 class="fade-in-up" style="margin-bottom:12px;">何时使用单 Agent vs 多 Agent？</h3>
+
+    <div class="comparison-grid fade-in-up">
+      <div class="comparison-card v1">
+        <span class="comparison-label">单 Agent</span>
+        <h4>一个人能搞定的事</h4>
+        <ul>
+          <li>任务简单明确（如整理文件、搜索信息）</li>
+          <li>不需要多种专业技能</li>
+          <li>对速度和成本敏感</li>
+          <li>一个 Agent 的上下文窗口够用</li>
+          <li>比如：代码审查、文件转换、数据查询</li>
+        </ul>
+      </div>
+      <div class="comparison-card v2">
+        <span class="comparison-label">多 Agent</span>
+        <h4>需要团队协作的事</h4>
+        <ul>
+          <li>任务复杂，需要多种专业技能</li>
+          <li>可以并行处理的子任务</li>
+          <li>需要多个数据源的信息</li>
+          <li>任务的上下文超过单个 Agent 的处理能力</li>
+          <li>比如：市场研究、竞品分析、综合报告</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout-box fade-in-up">
+      <p><strong>经验法则：</strong>先试单 Agent。如果发现它在某些步骤上表现不好（比如搜索很慢、分析不够深入），再考虑拆分成多个专家 Agent。过度设计比设计不足更常见——简单就是好。</p>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Final Quiz -->
+    <div class="quiz-block fade-in-up" id="quiz-6" role="region" aria-label="模块 6 终极测验">
+      <div class="quiz-badge">FINAL QUIZ / 终极测验</div>
+      <div class="quiz-question">综合场景：你要构建一个自动化市场研究 Agent。需求是：收集竞品信息、提取关键数据、生成分析报告。以下哪个架构设计最合理？</div>
+      <div class="quiz-options">
+        <button class="quiz-option" data-quiz="quiz-6" data-answer="a" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">A</span>
+          <span>一个 Agent + 所有工具（Bash, Read, Write, WebSearch, Glob, Grep）。给它一个超长的 prompt，让它从头到尾自己完成</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-6" data-answer="b" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">B</span>
+          <span>Lead Agent（sonnet 模型）负责协调 + Researcher Agent（haiku, WebSearch+Write）收集信息 + Data Analyst Agent（haiku, Read+Bash+Write）分析数据 + 每个 Agent 只拿需要的工具 + Hook 限制写入路径</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-6" data-answer="c" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">C</span>
+          <span>10 个 Agent，每个只负责一个超小的任务（比如一个 Agent 只负责打开浏览器，一个只负责输入搜索词...）</span>
+        </button>
+        <button class="quiz-option" data-quiz="quiz-6" data-answer="d" onclick="handleQuizSelect(this)">
+          <span class="quiz-option-marker">D</span>
+          <span>不用 Agent SDK，直接调用 Claude API 手动管理所有对话轮次</span>
+        </button>
+      </div>
+      <button class="quiz-check-btn" onclick="checkQuiz('quiz-6', 'b')" disabled>检查答案</button>
+      <div class="quiz-feedback" id="quiz-6-feedback"></div>
+    </div>
+
+    <!-- Course Completion -->
+    <div class="content-card fade-in-up" style="text-align:center;margin-top:48px;background:linear-gradient(135deg, rgba(217,79,48,0.04), rgba(42,123,155,0.04))">
+      <h3 style="margin-bottom:12px;">课程完成！</h3>
+      <p style="margin:0 auto">
+        恭喜你完成了 Claude Agent SDK 的学习之旅。你已经了解了 Agent 的核心概念、SDK 组件、数据流动、工具系统、安全机制和多 Agent 协作。现在，去构建你自己的 Agent 吧！
+      </p>
+      <div style="margin-top:24px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+        <a href="https://docs.anthropic.com" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:var(--color-accent);color:white;border-radius:var(--radius-md);text-decoration:none;font-family:var(--font-display);font-weight:700;font-size:0.95rem;">查看官方文档</a>
+        <button onclick="document.getElementById('hero').scrollIntoView({behavior:'smooth'})" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:white;color:var(--color-text);border:2px solid rgba(44,42,40,0.12);border-radius:var(--radius-md);font-family:var(--font-display);font-weight:700;font-size:0.95rem;cursor:pointer;">回到顶部</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================
+     TOOLTIP CONTAINER (appended to body)
+     ============================================ -->
+<div class="tooltip-popup" id="tooltip-popup" role="tooltip" aria-hidden="true"></div>
+
+<!-- ============================================
+     JAVASCRIPT
+     ============================================ -->
+<script>
+(function() {
+  'use strict';
+
+  /* ============================================
+     NAVIGATION & PROGRESS
+     ============================================ */
+  const sections = document.querySelectorAll('[data-module-index]');
+  const navDots = document.querySelectorAll('.nav-dot');
+  const progressBar = document.getElementById('progress-bar');
+  const navModuleTitle = document.getElementById('nav-current-module');
+  const moduleTitles = [
+    '课程首页',
+    '模块 1: 你的第一个 AI Agent',
+    '模块 2: 核心组件',
+    '模块 3: 数据流动',
+    '模块 4: 工具系统',
+    '模块 5: 安全围栏',
+    '模块 6: 多 Agent 协作'
+  ];
+
+  function updateNavigation() {
+    var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    var scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var progress = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+    progressBar.style.width = progress + '%';
+    progressBar.setAttribute('aria-valuenow', Math.round(progress));
+
+    var currentIndex = 0;
+    sections.forEach(function(section) {
+      var rect = section.getBoundingClientRect();
+      if (rect.top <= window.innerHeight * 0.4) {
+        currentIndex = parseInt(section.dataset.moduleIndex);
+      }
+    });
+
+    navDots.forEach(function(dot) {
+      var dotModule = parseInt(dot.dataset.module);
+      dot.classList.toggle('active', dotModule === currentIndex);
+      dot.setAttribute('aria-selected', dotModule === currentIndex ? 'true' : 'false');
+    });
+
+    navModuleTitle.textContent = moduleTitles[currentIndex] || '';
+  }
+
+  window.addEventListener('scroll', updateNavigation, { passive: true });
+  updateNavigation();
+
+  // Nav dot clicks
+  navDots.forEach(function(dot) {
+    dot.addEventListener('click', function() {
+      var moduleIndex = parseInt(this.dataset.module);
+      var target;
+      if (moduleIndex === 0) {
+        target = document.getElementById('hero');
+      } else {
+        target = document.getElementById('module-' + moduleIndex);
+      }
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  /* ============================================
+     KEYBOARD NAVIGATION
+     ============================================ */
+  document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+    var currentIndex = 0;
+    sections.forEach(function(section) {
+      var rect = section.getBoundingClientRect();
+      if (rect.top <= window.innerHeight * 0.4) {
+        currentIndex = parseInt(section.dataset.moduleIndex);
+      }
+    });
+
+    var nextIndex;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      nextIndex = Math.min(currentIndex + 1, sections.length - 1);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      nextIndex = Math.max(currentIndex - 1, 0);
+    }
+
+    if (nextIndex !== undefined) {
+      var target;
+      if (nextIndex === 0) {
+        target = document.getElementById('hero');
+      } else {
+        target = document.getElementById('module-' + nextIndex);
+      }
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  });
+
+  /* ============================================
+     SCROLL ANIMATIONS (Intersection Observer)
+     ============================================ */
+  var observerOptions = {
+    threshold: 0.1,
+    rootMargin: '0px 0px -60px 0px'
+  };
+
+  var fadeObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, observerOptions);
+
+  document.querySelectorAll('.fade-in-up').forEach(function(el) {
+    fadeObserver.observe(el);
+  });
+
+  /* ============================================
+     TOOLTIP SYSTEM
+     ============================================ */
+  var tooltipPopup = document.getElementById('tooltip-popup');
+  var currentTooltipTarget = null;
+
+  document.querySelectorAll('.term-tooltip').forEach(function(el) {
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-describedby', 'tooltip-popup');
+
+    el.addEventListener('mouseenter', function(e) {
+      showTooltip(e.target);
+    });
+
+    el.addEventListener('mouseleave', function() {
+      hideTooltip();
+    });
+
+    el.addEventListener('focus', function(e) {
+      showTooltip(e.target);
+    });
+
+    el.addEventListener('blur', function() {
+      hideTooltip();
+    });
+  });
+
+  function showTooltip(target) {
+    var text = target.getAttribute('data-tooltip');
+    if (!text) return;
+
+    currentTooltipTarget = target;
+    tooltipPopup.textContent = text;
+    tooltipPopup.classList.add('visible');
+    tooltipPopup.setAttribute('aria-hidden', 'false');
+
+    var rect = target.getBoundingClientRect();
+    var tooltipRect = tooltipPopup.getBoundingClientRect();
+
+    var left = rect.left + rect.width / 2 - tooltipRect.width / 2;
+    var top = rect.top - tooltipRect.height - 8;
+
+    // Keep within viewport
+    if (left < 8) left = 8;
+    if (left + tooltipRect.width > window.innerWidth - 8) {
+      left = window.innerWidth - tooltipRect.width - 8;
+    }
+    if (top < 8) {
+      top = rect.bottom + 8;
+    }
+
+    tooltipPopup.style.left = left + 'px';
+    tooltipPopup.style.top = top + 'px';
+  }
+
+  function hideTooltip() {
+    tooltipPopup.classList.remove('visible');
+    tooltipPopup.setAttribute('aria-hidden', 'true');
+    currentTooltipTarget = null;
+  }
+
+  /* ============================================
+     QUIZ SYSTEM
+     ============================================ */
+  var quizState = {};
+
+  window.handleQuizSelect = function(btn) {
+    var quizId = btn.getAttribute('data-quiz');
+    var answer = btn.getAttribute('data-answer');
+
+    // Deselect others
+    var siblings = btn.parentElement.querySelectorAll('.quiz-option');
+    siblings.forEach(function(s) { s.classList.remove('selected'); });
+    btn.classList.add('selected');
+
+    quizState[quizId] = answer;
+
+    // Enable check button
+    var quizBlock = document.getElementById(quizId);
+    var checkBtn = quizBlock.querySelector('.quiz-check-btn');
+    checkBtn.disabled = false;
+  };
+
+  var quizFeedbacks = {
+    'quiz-1': {
+      correct: '正确！整理文件需要 Read（读取文件列表）、Write（创建文件夹）和 Bash（执行 mv 命令移动文件）。注意不要给 WebSearch——整理文件不需要搜索互联网。也不要给所有权限——最小权限原则！',
+      incorrect: '再想想。整理文件需要什么操作？列出文件（Read/Bash）、创建文件夹（Bash/Write）、移动文件（Bash）。答案是 B。'
+    },
+    'quiz-3': {
+      correct: '正确！完整流程是：用户输入 → query() 封装并发送到 Claude API → Claude 决定需要搜索工具 → 调用搜索工具获取邮件列表 → 搜索结果返回给 Claude → Claude 阅读并总结内容 → 最终结果流式返回给用户。这是一个多轮循环的过程。',
+      incorrect: 'Agent 不会直接回答需要外部数据的问题，也不是工具直接返回结果。正确的流程是 B：需要经过 query() → Claude API → 工具调用 → 结果返回 → Claude 总结 的完整循环。'
+    },
+    'quiz-4': {
+      correct: '正确！Glob 可以搜索文件名模式（如 *.jpg、*.pdf），Bash 可以执行 mkdir 创建文件夹和 mv 移动文件。这是最精确的工具组合。',
+      incorrect: '再想想。文件整理的核心操作是：发现文件（Glob 最合适）和操作文件（Bash 可以创建文件夹+移动文件）。答案是 B。'
+    },
+    'quiz-5': {
+      correct: '正确！根据 Hook 的工作原理，最可能的原因是 PreToolUse Hook 中设置了路径白名单，而 /app/src/ 不在白名单中。当 Agent 尝试写入时，Hook 检测到路径不合规，返回了 block 决策。',
+      incorrect: '这个错误信息明确说"被阻止"，说明是安全机制主动拦截，而不是文件系统错误或网络问题。答案是 B——PreToolUse Hook 的路径检查触发了拦截。'
+    },
+    'quiz-6': {
+      correct: '完美！B 是最佳设计：Lead Agent 用更强的 sonnet 模型做决策和协调；子 Agent 用 haiku 模型控制成本和速度；每个 Agent 只拿需要的工具（最小权限）；加上 Hook 限制写入路径保证安全。这就是实战中的最佳实践。',
+      incorrect: '最佳答案是 B。A 的问题是单个 Agent 可能因为上下文太长而表现下降；C 过度拆分增加了不必要的复杂度；D 放弃了 SDK 的核心优势。B 平衡了能力分工、成本控制和安全保障。'
+    }
+  };
+
+  window.checkQuiz = function(quizId, correctAnswer) {
+    var selected = quizState[quizId];
+    if (!selected) return;
+
+    var quizBlock = document.getElementById(quizId);
+    var options = quizBlock.querySelectorAll('.quiz-option');
+    var feedbackEl = document.getElementById(quizId + '-feedback');
+    var isCorrect = selected === correctAnswer;
+
+    // Disable further selection
+    options.forEach(function(opt) {
+      opt.disabled = true;
+      opt.style.pointerEvents = 'none';
+      var ans = opt.getAttribute('data-answer');
+      if (ans === correctAnswer) {
+        opt.classList.add('correct');
+      } else if (ans === selected && !isCorrect) {
+        opt.classList.add('incorrect');
+      }
+    });
+
+    // Show feedback
+    var fb = quizFeedbacks[quizId] || { correct: '正确！', incorrect: '再试试。' };
+    feedbackEl.textContent = isCorrect ? fb.correct : fb.incorrect;
+    feedbackEl.className = 'quiz-feedback show ' + (isCorrect ? 'correct' : 'incorrect');
+
+    // Disable check button
+    var checkBtn = quizBlock.querySelector('.quiz-check-btn');
+    checkBtn.disabled = true;
+    checkBtn.textContent = isCorrect ? '回答正确！' : '查看解析';
+  };
+
+  /* ============================================
+     DRAG & DROP QUIZ
+     ============================================ */
+  var dragState = {};
+
+  function initDragQuiz(containerId) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+
+    var items = container.querySelectorAll('.drag-item');
+    var targets = container.querySelectorAll('.drag-target');
+    dragState[containerId] = {};
+
+    items.forEach(function(item) {
+      item.addEventListener('dragstart', function(e) {
+        e.dataTransfer.setData('text/plain', item.getAttribute('data-drag-id'));
+        item.classList.add('dragging');
+      });
+
+      item.addEventListener('dragend', function() {
+        item.classList.remove('dragging');
+      });
+
+      // Touch support
+      var touchStartX, touchStartY;
+      item.addEventListener('touchstart', function(e) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      item.addEventListener('touchend', function(e) {
+        var touch = e.changedTouches[0];
+        var dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+        var target = dropTarget ? dropTarget.closest('.drag-target') : null;
+        if (target && target.closest('#' + containerId)) {
+          handleDrop(containerId, target, item.getAttribute('data-drag-id'));
+        }
+      });
+
+      // Keyboard support
+      item.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          // Find first empty target
+          var emptyTarget = container.querySelector('.drag-target:not(.filled)');
+          if (emptyTarget) {
+            handleDrop(containerId, emptyTarget, item.getAttribute('data-drag-id'));
+          }
+        }
+      });
+    });
+
+    targets.forEach(function(target) {
+      target.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        target.classList.add('drag-over');
+      });
+
+      target.addEventListener('dragleave', function() {
+        target.classList.remove('drag-over');
+      });
+
+      target.addEventListener('drop', function(e) {
+        e.preventDefault();
+        target.classList.remove('drag-over');
+        var dragId = e.dataTransfer.getData('text/plain');
+        handleDrop(containerId, target, dragId);
+      });
+
+      // Click to remove
+      target.addEventListener('click', function() {
+        if (target.classList.contains('filled')) {
+          var slot = target.querySelector('.drag-target-slot');
+          var placedId = slot.getAttribute('data-placed-id');
+          if (placedId) {
+            // Restore item to pool
+            var item = container.querySelector('.drag-item[data-drag-id="' + placedId + '"]');
+            if (item) item.classList.remove('placed');
+            slot.textContent = '';
+            slot.removeAttribute('data-placed-id');
+            target.classList.remove('filled', 'correct-match', 'wrong-match');
+            delete dragState[containerId][placedId];
+          }
+        }
+      });
+    });
+  }
+
+  function handleDrop(containerId, target, dragId) {
+    var container = document.getElementById(containerId);
+    var slot = target.querySelector('.drag-target-slot');
+
+    // Remove existing placement from this target
+    var existingId = slot.getAttribute('data-placed-id');
+    if (existingId) {
+      var existingItem = container.querySelector('.drag-item[data-drag-id="' + existingId + '"]');
+      if (existingItem) existingItem.classList.remove('placed');
+      delete dragState[containerId][existingId];
+    }
+
+    // Remove this item from any other target
+    container.querySelectorAll('.drag-target').forEach(function(t) {
+      var s = t.querySelector('.drag-target-slot');
+      if (s && s.getAttribute('data-placed-id') === dragId && t !== target) {
+        s.textContent = '';
+        s.removeAttribute('data-placed-id');
+        t.classList.remove('filled', 'correct-match', 'wrong-match');
+      }
+    });
+
+    // Place item
+    slot.textContent = getItemLabel(containerId, dragId);
+    slot.setAttribute('data-placed-id', dragId);
+    target.classList.add('filled');
+    target.classList.remove('correct-match', 'wrong-match');
+
+    var item = container.querySelector('.drag-item[data-drag-id="' + dragId + '"]');
+    if (item) item.classList.add('placed');
+
+    dragState[containerId][dragId] = target.getAttribute('data-accept');
+  }
+
+  function getItemLabel(containerId, dragId) {
+    var container = document.getElementById(containerId);
+    var item = container.querySelector('.drag-item[data-drag-id="' + dragId + '"]');
+    return item ? item.textContent : dragId;
+  }
+
+  window.checkDragQuiz = function(containerId) {
+    var container = document.getElementById(containerId);
+    var targets = container.querySelectorAll('.drag-target');
+    var allCorrect = true;
+    var allFilled = true;
+
+    targets.forEach(function(target) {
+      var slot = target.querySelector('.drag-target-slot');
+      var placedId = slot.getAttribute('data-placed-id');
+      var expectedId = target.getAttribute('data-accept');
+
+      if (!placedId) {
+        allFilled = false;
+        return;
+      }
+
+      if (placedId === expectedId) {
+        target.classList.add('correct-match');
+        target.classList.remove('wrong-match');
+      } else {
+        target.classList.add('wrong-match');
+        target.classList.remove('correct-match');
+        allCorrect = false;
+      }
+    });
+
+    var feedbackEl = document.getElementById(containerId + '-feedback');
+    if (!allFilled) {
+      feedbackEl.textContent = '请先把所有组件都拖到对应的位置上！';
+      feedbackEl.className = 'quiz-feedback show incorrect';
+    } else if (allCorrect) {
+      feedbackEl.textContent = '完美匹配！你已经认识了 SDK 的所有核心组件。query() 是导演、Session 是舞台、Hook 是安保、Tool 是道具、MCP Server 是道具供应商。';
+      feedbackEl.className = 'quiz-feedback show correct';
+    } else {
+      feedbackEl.textContent = '有些匹配不对。红色标记的需要重新调整——点击已放置的项目可以移除它，然后重新拖放。';
+      feedbackEl.className = 'quiz-feedback show incorrect';
+    }
+  };
+
+  // Initialize drag quizzes
+  initDragQuiz('drag-quiz-2');
+
+  /* ============================================
+     GROUP CHAT ANIMATION
+     ============================================ */
+  var chatTimers = {};
+
+  window.playChat = function(chatId) {
+    var container = document.getElementById(chatId + '-messages');
+    var messages = container.querySelectorAll('.chat-message');
+    var playBtn = container.parentElement.querySelector('.chat-play-btn');
+
+    // Reset
+    messages.forEach(function(msg) {
+      msg.classList.remove('visible');
+    });
+
+    // Clear existing timers
+    if (chatTimers[chatId]) {
+      chatTimers[chatId].forEach(function(t) { clearTimeout(t); });
+    }
+    chatTimers[chatId] = [];
+
+    playBtn.disabled = true;
+    playBtn.textContent = '播放中...';
+
+    messages.forEach(function(msg, i) {
+      var delay = parseInt(msg.getAttribute('data-delay')) || i * 800;
+      var timer = setTimeout(function() {
+        msg.classList.add('visible');
+        if (i === messages.length - 1) {
+          playBtn.disabled = false;
+          playBtn.textContent = '\u25B6 重新播放';
+        }
+      }, delay + 300);
+      chatTimers[chatId].push(timer);
+    });
+  };
+
+  /* ============================================
+     DATA FLOW ANIMATION
+     ============================================ */
+  var dataflowState = {};
+
+  var dataflowDescriptions = {
+    'dataflow-1': [
+      '1/5 - 用户输入指令："搜索最近的邮件并总结"。消息被封装成标准格式。',
+      '2/5 - query() 接收指令，附上工具配置和系统提示词，发送给 Claude API。',
+      '3/5 - Claude API 分析指令后决定：需要先调用搜索工具获取邮件列表。返回 tool_use 类型的消息。',
+      '4/5 - 搜索工具执行查询，返回最近的邮件列表。结果作为 result 类型的消息发回给 Claude。',
+      '5/5 - Claude 阅读邮件内容，生成总结报告。最终结果以流式文本返回给用户。完成！'
+    ],
+    'dataflow-2': [
+      '1/5 - Lead Agent 收到任务："做一份关于 AI 编程工具的市场研究"。它分析任务并制定计划。',
+      '2/5 - Lead 分配任务：Researcher #1 搜索公开市场报告，Researcher #2 搜索技术博客和论文。两个 Researcher 可以并行工作。',
+      '3/5 - 搜索结果汇总后交给 Data Analyst。它从原始数据中提取关键指标：市场规模、增长率、用户数等。',
+      '4/5 - Report Writer 收到分析结果，按照预设模板撰写结构化的研究报告。',
+      '5/5 - 所有子 Agent 的工作成果汇总到 Lead Agent。Lead 做最终审核和修改，输出完整报告。'
+    ]
+  };
+
+  window.nextDataflowStep = function(flowId) {
+    if (!dataflowState[flowId]) dataflowState[flowId] = -1;
+
+    var container = document.getElementById(flowId);
+    var steps = container.querySelectorAll('.dataflow-step');
+    var arrows = container.querySelectorAll('.dataflow-arrow');
+    var descEl = document.getElementById(flowId + '-desc');
+    var descriptions = dataflowDescriptions[flowId] || [];
+
+    dataflowState[flowId]++;
+    var current = dataflowState[flowId];
+
+    if (current >= steps.length) {
+      // Reset
+      resetDataflow(flowId);
+      return;
+    }
+
+    steps.forEach(function(step, i) {
+      step.classList.remove('active', 'completed');
+      if (i === current) {
+        step.classList.add('active');
+      } else if (i < current) {
+        step.classList.add('completed');
+      }
+    });
+
+    arrows.forEach(function(arrow, i) {
+      arrow.classList.toggle('active', i < current);
+    });
+
+    descEl.textContent = descriptions[current] || '';
+
+    // Update button text
+    var primaryBtn = container.querySelector('.dataflow-btn.primary');
+    if (current >= steps.length - 1) {
+      primaryBtn.textContent = '重新开始 \u21BB';
+    } else {
+      primaryBtn.textContent = '下一步 \u25B6';
+    }
+  };
+
+  window.resetDataflow = function(flowId) {
+    dataflowState[flowId] = -1;
+    var container = document.getElementById(flowId);
+    var steps = container.querySelectorAll('.dataflow-step');
+    var arrows = container.querySelectorAll('.dataflow-arrow');
+    var descEl = document.getElementById(flowId + '-desc');
+
+    steps.forEach(function(step) {
+      step.classList.remove('active', 'completed');
+    });
+
+    arrows.forEach(function(arrow) {
+      arrow.classList.remove('active');
+    });
+
+    descEl.textContent = '点击"开始"按钮，逐步查看数据流动过程';
+
+    var primaryBtn = container.querySelector('.dataflow-btn.primary');
+    primaryBtn.textContent = '开始 \u25B6';
+  };
+
+  /* ============================================
+     TAB SWITCHING
+     ============================================ */
+  window.switchTab = function(btn, tabId) {
+    var tabsContainer = btn.closest('.tabs-container');
+    tabsContainer.querySelectorAll('.tab-btn').forEach(function(b) {
+      b.classList.remove('active');
+    });
+    tabsContainer.querySelectorAll('.tab-content').forEach(function(c) {
+      c.classList.remove('active');
+    });
+    btn.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+  };
+
+  /* ============================================
+     TOUCH SUPPORT FOR SCROLL
+     ============================================ */
+  var touchStartY = 0;
+  document.addEventListener('touchstart', function(e) {
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+})();
+</script>
+
+</body>
+</html>
